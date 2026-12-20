@@ -1,0 +1,13 @@
+defaults:
+  - train_maniskill_foundation_grounded_warmup2k
+  - _self_
+
+model:
+  architecture:
+    relational_sidecar:
+      backbone_warmup_updates: 1000
+
+training:
+  num_epochs: 5
+  stop_after_optimizer_updates: 1000
+  save_optimizer_steps: 1000

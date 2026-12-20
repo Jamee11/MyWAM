@@ -23,12 +23,12 @@
 
 ## 2. 接入
 
-经跳板机 `36.189.234.168:33` 跳转至内网节点。`~/.ssh/config` 示例:
+经跳板机 `36.189.234.168:1122` 跳转至内网节点（2026-11-02 已验证原主机指纹和账号；旧33端口失效，当前内网节点连通性另有异常）。`~/.ssh/config` 示例:
 
 ```
 Host h100-jump
     HostName 36.189.234.168
-    Port 33
+    Port 1122
     User root
 Host aigc15
     HostName 172.16.80.149
@@ -125,3 +125,7 @@ torchrun --nnodes=N --node_rank=R --nproc_per_node=8 \
 ## 8. 离线资源
 
 `/mnt/100T/` 下备有官方安装包:`NVIDIA-Linux-x86_64-580.159.03.run`(驱动)、`cuda_12.8.1_570.124.06_linux.run`。驱动损坏时可离线重装。
+
+
+## 当前ManiSkill评估清单（2026-11-14T20:41:13.780389+00:00用户指定）
+默认configs/maniskill_eval_current.json → datasets/maniskill_diagnostic_selected70_full1600_20261114。它是用已知Sidecar单独成功70替换joint-success案例的outcome-selected诊断集，非无偏原标准集；数据/表格/偏差与使用方法见docs/MANISKILL_SELECTED70_DIAGNOSTIC_SUITE_20261114.md。后续统一scripts/eval_maniskill_archive.sh默认此冻结1600、32执行/10去噪，支持Baseline与Sidecar、SIM_GPUS列表、不存视频；结果必须保留suite标签。原数据/原1600成绩仍在，MANISKILL_EVAL_SUITE=archive_reference恢复历史入口（其旧默认8执行不能和当前32混用）。当前公布92.0625%对98.25%为已有真实记录重组，未新完整重跑。

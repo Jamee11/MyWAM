@@ -1,0 +1,36 @@
+defaults:
+  - train_piper_archive_patchwam_2epochs
+  - _self_
+
+model:
+  architecture:
+    relational_sidecar:
+      stage: joint
+      backbone_warmup_updates: 0
+      isolation_warmup_updates: 0
+      grounding_guided_read:
+        enabled: true
+        strength: 0.5
+        uniform_mix: 0.5
+        ramp_updates: 1000
+
+dataloader:
+  manifest_path: ${oc.env:PIPER_ARCHIVE_MANIFEST,datasets/piper_train_rgb_only_20261110/manifest.ready.json}
+  auxiliary: true
+  epoch_alignment: 256
+
+training:
+  finetune_ckpt_path: ${oc.env:PIPER_MIDTRAIN_CKPT,checkpoints/maniskill_midtrain56892/checkpoint_step_56892.safetensors}
+  resume_ckpt_path: null
+  num_epochs: 1
+  max_steps: null
+  stop_after_optimizer_updates: null
+  batch_size: 32
+  gradient_accumulation_steps: 2
+  sidecar_wam_ramp_updates: 0
+  save_steps: 10000
+  save_optimizer_steps: null
+  save_full_states_for_resume: true
+  keep_final_resume_state: true
+  keep_last_k_ckpts: 2
+  output_path: ${oc.env:PIPER_ARCHIVE_OUTPUT,outputs/piper_sidecar/midtrain56892_guide_1epoch}

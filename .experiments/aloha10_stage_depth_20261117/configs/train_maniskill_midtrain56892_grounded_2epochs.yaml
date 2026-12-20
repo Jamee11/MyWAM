@@ -1,0 +1,18 @@
+defaults:
+  - train_maniskill_continue20872_rgb16k_1epoch
+  - _self_
+
+model:
+  architecture:
+    relational_sidecar:
+      grounding_guided_read:
+        enabled: true
+        strength: 0.5
+        uniform_mix: 0.5
+        ramp_updates: 1000
+
+training:
+  finetune_ckpt_path: ${oc.env:MANISKILL_INIT_CKPT,checkpoints/maniskill_midtrain56892/checkpoint_step_56892.safetensors}
+  num_epochs: 2
+  save_optimizer_steps: 5000
+  output_path: ${oc.env:MANISKILL_ARCHIVE_OUTPUT,outputs/maniskill_sidecar/midtrain56892_grounded_2epochs}

@@ -1,0 +1,77 @@
+% Requires \usepackage{booktabs}.
+\begin{table*}[t]
+\centering
+\caption{Per-task success counts on RoboTwin 2.0 Piper under
+clean-only training. Each cell reports the integer number of
+successes out of 30 trials. Bold marks the highest count
+within each task and test domain, including ties. The summary
+rows report percentages computed directly from these counts.}
+\label{tab:supp_piper_c2r_counts}
+\scriptsize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Clean} & \multicolumn{3}{c}{Randomized} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Task & $\pi_{0.5}$ & OpenWAM-$\alpha$ & SuperWAM
+     & $\pi_{0.5}$ & OpenWAM-$\alpha$ & SuperWAM \\
+\midrule
+\texttt{beat\_block\_hammer} & 21 & 19 & \textbf{24} & 3 & \textbf{12} & 9 \\
+\texttt{blocks\_ranking\_rgb} & 23 & \textbf{25} & \textbf{25} & 9 & \textbf{16} & \textbf{16} \\
+\texttt{blocks\_ranking\_size} & 10 & \textbf{19} & 15 & 2 & 0 & \textbf{6} \\
+\texttt{click\_bell} & 18 & \textbf{30} & \textbf{30} & 17 & 21 & \textbf{23} \\
+\texttt{grab\_roller} & \textbf{30} & \textbf{30} & \textbf{30} & 19 & 16 & \textbf{22} \\
+\texttt{handover\_block} & 15 & \textbf{24} & 19 & 0 & \textbf{16} & 13 \\
+\texttt{handover\_mic} & 24 & \textbf{27} & \textbf{27} & 6 & 10 & \textbf{13} \\
+\texttt{lift\_pot} & \textbf{26} & 19 & 16 & 1 & 7 & \textbf{14} \\
+\texttt{move\_can\_pot} & 19 & 23 & \textbf{26} & 1 & 9 & \textbf{16} \\
+\texttt{move\_pillbottle\_pad} & 22 & \textbf{29} & \textbf{29} & 3 & 10 & \textbf{14} \\
+\texttt{move\_playingcard\_away} & 18 & 27 & \textbf{28} & 5 & 17 & \textbf{19} \\
+\texttt{move\_stapler\_pad} & 24 & 26 & \textbf{30} & 4 & 9 & \textbf{11} \\
+\texttt{open\_laptop} & \textbf{26} & 24 & 19 & 10 & 11 & \textbf{15} \\
+\texttt{pick\_diverse\_bottles} & 13 & \textbf{15} & 14 & 4 & \textbf{13} & 8 \\
+\texttt{pick\_dual\_bottles} & 27 & 28 & \textbf{30} & 3 & 19 & \textbf{24} \\
+\texttt{place\_a2b\_left} & 19 & 27 & \textbf{29} & 10 & \textbf{19} & 17 \\
+\texttt{place\_a2b\_right} & 18 & \textbf{30} & 29 & 6 & 15 & \textbf{19} \\
+\texttt{place\_bread\_basket} & 17 & \textbf{26} & \textbf{26} & 7 & 18 & \textbf{19} \\
+\texttt{place\_burger\_fries} & 27 & \textbf{30} & \textbf{30} & 8 & 13 & \textbf{16} \\
+\texttt{place\_container\_plate} & 28 & \textbf{30} & \textbf{30} & 11 & 22 & \textbf{25} \\
+\texttt{place\_dual\_shoes} & 21 & 24 & \textbf{26} & 6 & 1 & \textbf{7} \\
+\texttt{place\_empty\_cup} & \textbf{30} & 29 & 26 & \textbf{26} & 23 & 24 \\
+\texttt{place\_mouse\_pad} & 18 & \textbf{29} & 26 & 3 & 6 & \textbf{10} \\
+\texttt{place\_object\_stand} & 24 & \textbf{28} & 26 & 11 & 17 & \textbf{25} \\
+\texttt{place\_phone\_stand} & 16 & \textbf{28} & 24 & 2 & 7 & \textbf{11} \\
+\texttt{place\_shoe} & 26 & \textbf{30} & \textbf{30} & 18 & 20 & \textbf{21} \\
+\texttt{press\_stapler} & 28 & 25 & \textbf{30} & 17 & \textbf{20} & \textbf{20} \\
+\texttt{shake\_bottle} & \textbf{30} & \textbf{30} & 29 & 24 & 26 & \textbf{27} \\
+\texttt{shake\_bottle\_horizontally} & \textbf{30} & \textbf{30} & \textbf{30} & \textbf{27} & \textbf{27} & \textbf{27} \\
+\texttt{stack\_blocks\_two} & 28 & 28 & \textbf{29} & 13 & \textbf{21} & \textbf{21} \\
+\texttt{stack\_bowls\_two} & \textbf{29} & 28 & 28 & 13 & \textbf{26} & 23 \\
+\texttt{stamp\_seal} & 17 & \textbf{30} & \textbf{30} & 5 & 10 & \textbf{11} \\
+\texttt{turn\_switch} & \textbf{19} & 16 & 17 & 10 & \textbf{19} & 17 \\
+\midrule
+\textbf{Successes out of 990} & 741 & 863 & 857 & 304 & 496 & 563 \\
+\textbf{33-task mean (\%)} & 74.85 & \textbf{87.17} & 86.57 & 30.71 & 50.10 & \textbf{56.87} \\
+\textbf{Overall mean (\%)} &
+\multicolumn{6}{l}{$\pi_{0.5}$: 52.78 \quad
+OpenWAM-$\alpha$: 68.64 \quad SuperWAM: \textbf{71.72}} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{RoboTwin Piper C2R.}
+Clean-only training uses 1,988 demonstrations across 35 tasks.
+We evaluate the same 33 tasks for all methods, excluding
+\texttt{stack\_bowls\_three} and \texttt{put\_bottles\_dustbin}
+because of difficulties with expert-valid seed screening or
+simulator initialization. Table~\ref{tab:supp_piper_c2r_counts}
+reports 30 trials per task and test domain, totaling 1,980 trials
+per method. Overall averages give equal weight to the 33 evaluated
+tasks and to the two test domains.
+SuperWAM achieves $71.72\%$ overall, compared with $68.64\%$
+for OpenWAM-$\alpha$ and $52.78\%$ for $\pi_{0.5}$.
+Relative to OpenWAM-$\alpha$, SuperWAM gains 6.77 percentage
+points on Randomized scenes and scores 0.61 points lower on
+Clean scenes, yielding an overall gain of 3.08 points.
+On Randomized scenes, SuperWAM exceeds OpenWAM-$\alpha$
+on 23 of the 33 tasks and ties it on four.

@@ -1,0 +1,70 @@
+% Requires \usepackage{booktabs}. Success rates are percentages.
+\begin{table*}[t]
+\centering
+\caption{Per-task success rates (\%) on RoboTwin 2.0 Aloha with clean-only training. Each task and test domain has 100 trials. The $\pi_{0.5}$ results are from the RoboTwin Co-train leaderboard, the OpenWAM-$\alpha$ results are from the authors, and SuperWAM uses the checkpoint at 15,000 joint updates. Bold indicates the highest rate for each task and domain, including ties. The overall mean equally weights Clean and Randomized.}
+\label{tab:supp_robotwin_aloha_c2r_per_task}
+\scriptsize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Clean} & \multicolumn{3}{c}{Randomized} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Task & $\pi_{0.5}$ & OpenWAM-$\alpha$ & SuperWAM & $\pi_{0.5}$ & OpenWAM-$\alpha$ & SuperWAM \\
+\midrule
+\texttt{adjust\_bottle} & 99 & 90 & \textbf{100} & \textbf{77} & 51 & 75 \\
+\texttt{beat\_block\_hammer} & 93 & \textbf{99} & \textbf{99} & 23 & 55 & \textbf{68} \\
+\texttt{blocks\_ranking\_rgb} & 72 & \textbf{96} & 91 & 44 & 47 & \textbf{80} \\
+\texttt{blocks\_ranking\_size} & 45 & \textbf{55} & 52 & 21 & 14 & \textbf{30} \\
+\texttt{click\_alarmclock} & 65 & 99 & \textbf{100} & 50 & \textbf{77} & 70 \\
+\texttt{click\_bell} & 31 & \textbf{100} & \textbf{100} & 35 & 75 & \textbf{91} \\
+\texttt{dump\_bin\_bigbin} & 92 & \textbf{99} & 93 & \textbf{84} & 69 & 64 \\
+\texttt{grab\_roller} & 99 & \textbf{100} & \textbf{100} & \textbf{97} & 38 & 74 \\
+\texttt{handover\_block} & 30 & 84 & \textbf{98} & 12 & 52 & \textbf{77} \\
+\texttt{handover\_mic} & \textbf{98} & 90 & 96 & 6 & 22 & \textbf{33} \\
+\texttt{hanging\_mug} & 17 & \textbf{49} & 33 & 14 & 10 & \textbf{24} \\
+\texttt{lift\_pot} & 98 & \textbf{100} & 98 & 35 & 6 & \textbf{62} \\
+\texttt{move\_can\_pot} & 60 & \textbf{100} & 95 & 10 & 29 & \textbf{64} \\
+\texttt{move\_pillbottle\_pad} & 46 & \textbf{96} & 94 & 32 & 31 & \textbf{41} \\
+\texttt{move\_playingcard\_away} & 84 & 97 & \textbf{98} & 65 & 49 & \textbf{72} \\
+\texttt{move\_stapler\_pad} & 20 & \textbf{76} & 72 & 18 & 16 & \textbf{30} \\
+\texttt{open\_laptop} & \textbf{93} & \textbf{93} & 88 & 68 & 57 & \textbf{76} \\
+\texttt{open\_microwave} & \textbf{86} & 82 & 63 & \textbf{59} & 7 & 13 \\
+\texttt{pick\_diverse\_bottles} & 66 & 77 & \textbf{81} & 42 & 62 & \textbf{78} \\
+\texttt{pick\_dual\_bottles} & 72 & 85 & \textbf{92} & 57 & 73 & \textbf{83} \\
+\texttt{place\_a2b\_left} & 71 & 87 & \textbf{95} & 49 & 30 & \textbf{58} \\
+\texttt{place\_a2b\_right} & 68 & 89 & \textbf{97} & 39 & 30 & \textbf{58} \\
+\texttt{place\_bread\_basket} & 63 & 92 & \textbf{95} & 60 & 74 & \textbf{81} \\
+\texttt{place\_bread\_skillet} & 76 & 92 & \textbf{95} & 47 & 61 & \textbf{77} \\
+\texttt{place\_burger\_fries} & 82 & \textbf{97} & \textbf{97} & \textbf{86} & 80 & 79 \\
+\texttt{place\_can\_basket} & 56 & 87 & \textbf{89} & 10 & 45 & \textbf{52} \\
+\texttt{place\_cans\_plasticbox} & 31 & 98 & \textbf{100} & 73 & \textbf{96} & 95 \\
+\texttt{place\_container\_plate} & 92 & 98 & \textbf{100} & 72 & 76 & \textbf{81} \\
+\texttt{place\_dual\_shoes} & 70 & \textbf{89} & 85 & 45 & 19 & \textbf{46} \\
+\texttt{place\_empty\_cup} & 96 & \textbf{100} & \textbf{100} & 80 & 67 & \textbf{83} \\
+\texttt{place\_fan} & 66 & \textbf{93} & 89 & 26 & 40 & \textbf{63} \\
+\texttt{place\_mouse\_pad} & 34 & \textbf{90} & 83 & 31 & 21 & \textbf{40} \\
+\texttt{place\_object\_basket} & 70 & \textbf{95} & 91 & 29 & 38 & \textbf{59} \\
+\texttt{place\_object\_scale} & 78 & \textbf{94} & 92 & 38 & 38 & \textbf{59} \\
+\texttt{place\_object\_stand} & 85 & 96 & \textbf{97} & 47 & 65 & \textbf{77} \\
+\texttt{place\_phone\_stand} & 65 & \textbf{85} & 76 & \textbf{37} & 22 & 35 \\
+\texttt{place\_shoe} & 82 & \textbf{98} & 94 & 50 & 51 & \textbf{67} \\
+\texttt{press\_stapler} & 79 & \textbf{90} & \textbf{90} & 63 & 53 & \textbf{67} \\
+\texttt{put\_bottles\_dustbin} & 78 & 83 & \textbf{91} & 50 & 52 & \textbf{69} \\
+\texttt{put\_object\_cabinet} & 39 & \textbf{48} & 45 & 22 & 17 & \textbf{25} \\
+\texttt{rotate\_qrcode} & \textbf{90} & \textbf{90} & 88 & 21 & 7 & \textbf{29} \\
+\texttt{scan\_object} & 49 & \textbf{93} & \textbf{93} & 40 & 60 & \textbf{79} \\
+\texttt{shake\_bottle} & \textbf{100} & \textbf{100} & \textbf{100} & \textbf{100} & 91 & 95 \\
+\texttt{shake\_bottle\_horizontally} & 99 & \textbf{100} & \textbf{100} & \textbf{100} & 93 & 95 \\
+\texttt{stack\_blocks\_three} & 77 & \textbf{95} & 93 & 25 & 66 & \textbf{81} \\
+\texttt{stack\_blocks\_two} & 91 & \textbf{100} & \textbf{100} & 43 & 89 & \textbf{94} \\
+\texttt{stack\_bowls\_three} & 81 & 83 & \textbf{85} & 52 & \textbf{73} & 72 \\
+\texttt{stack\_bowls\_two} & 94 & 96 & \textbf{98} & 70 & 74 & \textbf{81} \\
+\texttt{stamp\_seal} & 53 & \textbf{89} & 83 & 21 & 29 & \textbf{52} \\
+\texttt{turn\_switch} & 52 & 54 & \textbf{63} & 25 & \textbf{39} & 36 \\
+\midrule
+\textbf{Domain mean} & 70.66 & \textbf{89.36} & 88.94 & 46.00 & 48.72 & \textbf{63.80} \\
+\textbf{Overall mean} & \multicolumn{6}{l}{$\pi_{0.5}$: 58.33 \quad OpenWAM-$\alpha$: 69.04 \quad SuperWAM: \textbf{76.37}} \\
+\bottomrule
+\end{tabular}
+\end{table*}

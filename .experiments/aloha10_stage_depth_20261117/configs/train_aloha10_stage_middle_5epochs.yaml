@@ -1,0 +1,8 @@
+defaults:
+  - train_aloha10_stage_full_5epochs
+  - _self_
+model:
+  architecture:
+    relational_sidecar:
+      active_stage_indices: [1]
+      stage_supervision_weights: [1.0]

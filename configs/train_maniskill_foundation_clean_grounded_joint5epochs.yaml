@@ -1,0 +1,6 @@
+defaults:
+  - train_maniskill_foundation_grounded_joint2epochs
+  - _self_
+
+training:
+  num_epochs: 5

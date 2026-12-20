@@ -7,6 +7,12 @@ For more efficient parallel evaluation with finer-grained control, use the
 
 Two processes: the **OpenWAM policy server** (this repo's env, holds the model) and the **RoboTwin client** (its own env). They talk over WebSocket ([wire protocol](../README.md)), so the two environments never interfere.
 
+The wrapper now uses `clutter_bounds_fixed_v1` by default to prevent upstream
+clutter sampling bounds from accumulating table offsets across scene resets.
+Each runtime records `scene_protocol.json`. See the
+[scene fix and evaluation protocol](../../docs/ROBOTWIN_SCENE_PROTOCOL_FIX_20261108.md)
+for affected tasks, historical result handling, and the legacy reproduction option.
+
 Commands below assume conda at `/path/to/miniconda3` and the RoboTwin checkout at `/path/to/RoboTwin` — substitute your actual paths.
 
 ## 1. Environment Setup

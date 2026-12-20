@@ -1,0 +1,14 @@
+defaults:
+  - train_maniskill_midtrain_grounded_fullstate_2epochs
+  - _self_
+
+dataloader:
+  manifest_path: ${oc.env:MANISKILL_ARCHIVE_MANIFEST}
+
+training:
+  num_epochs: 1
+  finetune_ckpt_path: ${oc.env:MANISKILL_INIT_CKPT}
+  resume_ckpt_path: null
+  output_path: ${oc.env:MANISKILL_ARCHIVE_OUTPUT}
+  # The complete run is only2584 updates; retain a recent resumable checkpoint.
+  save_steps: 2000

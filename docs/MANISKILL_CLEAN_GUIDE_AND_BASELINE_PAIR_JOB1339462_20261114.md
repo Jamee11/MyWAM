@@ -1,0 +1,36 @@
+# Clean ManiSkill：Foundation预热Sidecar与原版baseline两组串行
+
+## 2026-11-14：排队1339462改为Clean两实验串行（部署中）
+用户明确将原完整16K baseline1epoch替换为：Foundation初始化并已做Clean Sidecar1K预热的权重→Clean4000/8任务、PatchWAM+Guide2epoch；随后原Foundation154000重新初始化、ColorJitter/noSidecar baseline在同Clean集2epoch。两组都是fresh optimizer/scheduler，从0计步，不重复主干冻结预热；第一组从原1K权重加载已有Sidecar，第二组不继承第一组权重。原48h时限保留，预计第一组21–22h、第二组18–19h，总40–42h不含排队。
+
+Clean源清单manifest.clean4000_train_20261109.json已在远端，核对为原完整train16K中全部Clean4000（每任务500条）、666699窗口补齐666880，2epoch每组5210更新，Sidecar32×4acc2=10420micro、baseline64×4acc1=5210micro。第一组LR1e-4/sidecar5e-5、Guide.5/mix.5/ramp1000与PatchWAM、100step WAM过渡；第二组原WAM joint_self_attn、ColorJitter .2/.2/.2/hue0、PatchWAM关闭、无EA读取。沿用GASmean修复，标准5%LRwarmup/cosine。两组最终checkpoint10420/5210编号单位不同，不能直接按文件名比较训练量；两组都训练2epoch。额外1K预热以及增强策略差异须在比较时注明，不声称仅改变单一模块。
+
+原transfers中的warmup1k已被用户清理，进一步扫描找到outputs/a100_sidecar_speed_job1335509/checkpoint/checkpoint_step_1000仍存在，配套config/tokenizer/norm/contract齐全。先全SHA核对与已回传本地1K（c446aa6aef34ed4bbaa8cc6522ae5b9df8a03568e04e587391dde63347c51fef）一致，再hardlink固定到checkpoints/maniskill_foundation_clean_warmup1k，不重复上传24GB。新增两个独立config、串行launch与原4rank入口分派；新冻结代码.experiments/maniskill_clean_pair_20261114，原完整16K baseline配置保留。
+
+保留1339462 ID/Submit/Eligible/Accrue/Priority/TRES/48h/原spool batch不变：已有batch里实际Python入口指向旧独立快照，原子替换该尚未运行入口为仅job1339462分派，原文件留备份；外层torchrun4rank只做监督，不建CUDA，rank0清理RANK/MASTER/TORCHELASTIC等旧环境后顺序启动两个新standalone4rank子trainer，其他三parent等待原子pair_exit，不额外申请srun/GPU，均位于同一原4GPU Slurm step；成功结束释放原job，不另sbatch/hold/requeue。第一组失败不进入第二组。3项CPU tests覆盖旧分布式环境清理、只有rank0发起串行任务、peer返回同退出码；shell/Python语法通过。真实嵌套GPU启动仍待资源分配，不能把mock当GPU验证。
+
+存储已975/1024GB，仅49GiB余量；两组只存权重不存大state，周期5000更新/最终，keep1且每组结束调用原manage_checkpoints仅保留最终，最终两组约46.3GiB、保存瞬时可能约69.4GiB。其他训练也在写state，不能保证当前空间足够。已向用户请求仅清理已完成Piper Sidecar103GiB accel_state_step_10000，未获确认前不删除，遵守用户AGENTS第4条；最终10976及其eval配套已回传SHA，清理state不影响eval但放弃旧optimizer恢复。新job暂仍正常排队不hold，避免丢失顺位；实际启动前空间必须留意。详见docs/MANISKILL_CLEAN_GUIDE_AND_BASELINE_PAIR_JOB1339462_20261114.md。
+
+补充：本地真实CPU嵌套启动检查已通过：外层4rank运行生产dispatcher，rank0实际顺序创建两个全新standalone4rank子launcher，各子rank验证WORLD_SIZE=4/独立RANK并各落1份记录（共8份），peer按pair_exit统一正常退出；CUDA_VISIBLE_DEVICES为空，无GPU训练/推理。证据outputs/transfers/maniskill_clean_pair_job1339462_20261114/nested_cpu_launch.log与test_nested_cpu_launch.py。此检查解决CPU进程/分布式环境接续不确定性，不把它当作GPU显存或首更新验收。
+
+## 2026-11-14T14:50:55UTC：原1339462已完成切换
+
+目标新名ms-clean-guide-base，PENDING，mhan0035/4GPU/24CPU/240G/48h；前后JobId/SubmitTime/EligibleTime/AccrueTime/Priority4293670831/Partition/TimeLimit/TRES/Command和原存储batch字节一致，无hold/release/requeue/scancel/new submission。源1K已全SHA对照本地c446aa6aef34ed4bbaa8cc6522ae5b9df8a03568e04e587391dde63347c51fef一致，在专用checkpoints/maniskill_foundation_clean_warmup1k固定硬链接；旧测速目录即使以后清理也不会丢此源。没有重传大文件，没有删除任何文件。
+
+远端实际preflight确认Clean4000与原train16K筛选结果逐条一致/每任务500/无非Clean或valtest，norm与原训练相同；Sidecar与Baseline真实配置分别加载warm1K和Foundation154000，Sidecar backbone1000→0/no额外冻结、Guide/PatchWAM开启；Baseline是joint_self_attn/noSidecar/noEA/ColorJitter，bs64acc1。两组2epoch/5210updates，Sidecar10420micro，baseline5210micro。8任务各真实窗口读取、有限action80/单臂mask、EA存在与否符合预期，归一化/各源码默认保留；对应resolved配置、READY、batch前后、activation已留目标transfers与本地remote_activation。3mock及真实CPU外层4rank→两次fresh内层4rank接续检查通过，无GPU操作。旧孤立入口留before_clean_pair.py备份且仅1339462真实训练入口分派，其余job/默认baseline入口不改。
+
+当前输出：远端OpenWAM/outputs/maniskill_clean_pair/job1339462/{sidecar_guide,baseline_colorjitter}/runs/<timestamp>，stdout在同级sidecar_guide.log/baseline_colorjitter.log，current_stage.txt与pair_exit.json标识进度。Slurm当前StdOut/StdErr为slurm-ms-clean-guide-base-1339462.out/.err；Command仍指旧1epoch脚本路径，但已通过仅本job的实际Python入口分派为新Clean两实验，不能据旧Command路径误判训练内容。新串行launch先检查10420最终权重再baseline，阶段结束只保留各组最终，合计约46.3GiB，周期到最终保存会短暂多出一份约23GiB。现在只剩49GiB，安全清理仍待用户明确批准；尚未删除103GiB旧Piperstate，不能把排队可运行等同于存储已足够。
+
+## 2026-11-14：用户要求延长至72小时
+
+已对原作业1339462执行`scontrol update JobId=1339462 TimeLimit=3-00:00:00`，调度器回读TimeLimit=3-00:00:00。JobId、SubmitTime/EligibleTime/AccrueTime、Priority4293670831、4GPU和训练串行内容不变；未取消/重提/挂起。仍PENDING，实际启动依赖调度。此前48小时记录为历史配置，以本条72小时为准。
+
+## 2026-11-14T17:45:38.554356+00:00：1339462训练结束后保留GPU分配
+
+用户明确要求按申请时限保留资源，便于同作业内后续实验。已在本地修改并部署原实际调用的scripts/cluster/maniskill_clean_pair_rank_dispatch.py：所有外层rank在两组训练正常结束或返回非零状态后打印退出码并sleep，不退出torchrun/Slurm step；pair_exit.json保留真实训练退出码，训练失败不进入第二组。等待阶段不初始化CUDA、不占模型显存，仍保留4GPU分配直到72h截止或用户scancel。原训练配置、checkpoint、数据和其他作业不改，未取消/重提/重新排队。原dispatcher留before_keep_allocation_20261114.py备份，源与目标SHA一致00bcc9f6d88dfbd39bce7ebd424169440c792966ec1ce18b68a37ba77fff5500。
+
+4项CPU单元测试（含成功/失败默认保留）和实际外层4rank→两次内层4rank的CPU接续检查通过。CPU接续测试显式OPENWAM_KEEP_ALLOCATION=0使测试可退出；生产默认1。远端确认1339462仍PENDING/Resources、72h，原实际入口指向此已更新dispatcher，srun支持--jobid/--overlap。等待时可在登录节点用`srun --jobid=1339462 --overlap --ntasks=1 --cpus-per-task=24 --gres=gpu:4 bash /绝对路径/新实验启动脚本.sh`启动新的step（须先确认旧训练已结束）。目前未分到卡，未实际验证同分配新GPU step；不宣称GPU训练已启动。
+
+## 2026-11-16 07:36 CST：原mhan0035的1339462已实际开训
+
+1339462于06:00:44获gnode06四卡，第一组sidecar_guide实际run为2026-11-16_06-04-53；07:36四rank757micro/378updates一致，loss_total约.16693、单micro约7.31s，实际GPU启动与更新通过。当前阶段Sidecar+Guide+PatchWAM Clean4000、1K权重初始化2epoch；尚未接第二组ColorJitter baseline。原GPU-8A100的1336778仍24h/PENDING Priority，无挂起/取消/重排。

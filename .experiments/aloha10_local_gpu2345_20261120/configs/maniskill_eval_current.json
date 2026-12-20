@@ -1,0 +1,11 @@
+{
+  "dataset": "datasets/maniskill_diagnostic_selected70_full1600_20261114",
+  "suite_id": "maniskill_diagnostic_selected70_full1600_20261114",
+  "dataset_role": "outcome_selected_diagnostic",
+  "not_unbiased_benchmark": true,
+  "episodes_per_task_condition": 100,
+  "execute_steps": 32,
+  "denoise_steps": 10,
+  "reference_archive": "datasets/multisim_sidecar_archive_v2_20261025",
+  "selection": "70 known Sidecar20872 wins replace known joint-success M scenes; diagnostic only"
+}

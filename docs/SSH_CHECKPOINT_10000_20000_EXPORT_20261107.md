@@ -1,0 +1,16 @@
+# SSH两组10000及20000 checkpoint回传
+
+记录时间：2026-11-07T09:43:11.217957+00:00。用户要求把旧原版baseline1310914和完成的Grounding1310504的10000、20000参数更新权重通过SFTP回传，分别放outputs/1106-baseline+aug与outputs/1106-grounding-guide-sidecar。保留已导出15000和最终21480，四个step分别对应20000/30000/40000/42960micro（acc2）；均非GAS修复新实验。
+
+10000源权重两份均存在，原始.complete.json已不在；不补造marker。远端逐tensor dtype×shape长度、连续offset/header和总尺寸检查通过，原Slurm日志含两组10000权重及原marker保存记录；源SHA256和下载后本地结构/配置/tokenizer/norm另核对。baseline10000于UTC09:38:32校验15项通过、正式发布24813767464bytes，SHA2564b0b21fc5f05462957be708eda7d0067d5ecd9729c07a8a8e4480cea03758387；Grounding10000尚在下载，后置验证已排队。
+
+两份20000均有原始marker，尺寸分别24813767464和24862363126bytes，marker步数/尺寸、safetensors头和tensor数量检查通过。远端项目transfers/eval_export_20000_20261107/各自hardlink固定，源SHA后台生成；SFTP get-a.partial及get远端SHA清单、后置本地完整校验已排在10000传输后，无优化器state大文件。原config/tokenizer/norm/provenance按源清单复核并复用，根SHA256SUMS增量合并，不覆盖15000/21480证据。
+
+每步状态与证据存各目录transfer/step10000或step20000；完成以status.json stage=verified且正式safetensors存在/无partial为准。SFTP队列为baseline10000→Grounding10000→baseline20000→Grounding20000。约每份9分钟下载，局部CPU文件校验可与后续SFTP重叠；文件尺寸达到目标不等于get返回或校验通过。
+
+复用输出目录已有verify_export.py，仅允许step增加10000/20000：10000缺marker情况按显式源清单标记，其他步骤仍要求原marker；逐文件SHA、尺寸、完整offset、80D/Sidecar/config/tokenizer/norm检查保持，正式文件仅通过后原子更名。无模型/训练/评测核心变更，未GPU重载或启动新评测。新Grounding修复作业1320628及现有评测不操作。
+
+下一步继续后台SFTP及校验；后续查询直接读取各step状态/verification.json，不把排队称传完。
+
+
+2026-11-07T09:57:11.926719+00:00：两份10000已通过SHA/结构与配套校验并正式更名（原版15项、Grounding16项），无原marker的边界保留。原版20000已下载但首次校验被导出清单micro_step误写42960拒绝；实际step20000/acc2应40000，权重无变化。已远端修正两包source_inventory并仅更新SHA清单中其自身哈希，保留本地修正前清单/metadata_fix.json；通过SSH读取小元数据，不中断SFTP权重，原版重新校验运行中，Grounding仍下载且后置校验会读修正清单。核验门槛未放宽，源生成脚本同步修正40000。尚未宣称20000通过。用户要求先自行处理ManiSkill数据，本轮未继续其打包/上传/提交。

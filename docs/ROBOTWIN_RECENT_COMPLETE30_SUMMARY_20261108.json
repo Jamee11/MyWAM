@@ -1,0 +1,213 @@
+[
+  {
+    "run": "warmup2k_full10epoch_21480_4090_all100_30ep_20261030",
+    "clean": [
+      1330,
+      1500
+    ],
+    "randomized": [
+      915,
+      1500
+    ],
+    "successes": 2245,
+    "episodes": 3000,
+    "rate": 74.83333333333333
+  },
+  {
+    "run": "warmup2k_fromc2r_5epoch_10740_4090_all100_30ep_20261031",
+    "clean": [
+      1337,
+      1500
+    ],
+    "randomized": [
+      917,
+      1500
+    ],
+    "successes": 2254,
+    "episodes": 3000,
+    "rate": 75.13333333333334
+  },
+  {
+    "run": "xa21480_4090_all100_30ep_20261101",
+    "clean": [
+      1335,
+      1500
+    ],
+    "randomized": [
+      841,
+      1500
+    ],
+    "successes": 2176,
+    "episodes": 3000,
+    "rate": 72.53333333333333,
+    "correction": "XA move_stapler_pad Randomized rendering repair: replace13/30 with11/30; separate verified xa_repair run."
+  },
+  {
+    "run": "patchwam_ramp100_final42960_all50_30ep_20261103",
+    "clean": [
+      1318,
+      1500
+    ],
+    "randomized": [
+      968,
+      1500
+    ],
+    "successes": 2286,
+    "episodes": 3000,
+    "rate": 76.2
+  },
+  {
+    "run": "grounding_guided15000_full10_all50_30ep_20261106",
+    "clean": [
+      1349,
+      1500
+    ],
+    "randomized": [
+      960,
+      1500
+    ],
+    "successes": 2309,
+    "episodes": 3000,
+    "rate": 76.96666666666667
+  },
+  {
+    "run": "baseline_aug21480_full10_all50_30ep_after_grounded15000_20261106",
+    "clean": [
+      1330,
+      1500
+    ],
+    "randomized": [
+      940,
+      1500
+    ],
+    "successes": 2270,
+    "episodes": 3000,
+    "rate": 75.66666666666667
+  },
+  {
+    "run": "grounding_guided21480_full10_all50_30ep_20261107",
+    "clean": [
+      1339,
+      1500
+    ],
+    "randomized": [
+      949,
+      1500
+    ],
+    "successes": 2288,
+    "episodes": 3000,
+    "rate": 76.26666666666667
+  },
+  {
+    "run": "baseline_aug10000_full10_all50_30ep_20261107",
+    "clean": [
+      1323,
+      1500
+    ],
+    "randomized": [
+      833,
+      1500
+    ],
+    "successes": 2156,
+    "episodes": 3000,
+    "rate": 71.86666666666666
+  },
+  {
+    "run": "grounding_guided10000_full10_all50_30ep_20261107",
+    "clean": [
+      1268,
+      1500
+    ],
+    "randomized": [
+      846,
+      1500
+    ],
+    "successes": 2114,
+    "episodes": 3000,
+    "rate": 70.46666666666667
+  },
+  {
+    "run": "patchwam42960_refineoff_all50_30ep_20261104",
+    "clean": [
+      1330,
+      1500
+    ],
+    "randomized": [
+      934,
+      1500
+    ],
+    "successes": 2264,
+    "episodes": 3000,
+    "rate": 75.46666666666667
+  },
+  {
+    "run": "patchwam42960_sidecaroff_all50_30ep_20261105",
+    "clean": [
+      1316,
+      1500
+    ],
+    "randomized": [
+      934,
+      1500
+    ],
+    "successes": 2250,
+    "episodes": 3000,
+    "rate": 75.0
+  },
+  {
+    "run": "patchwam42960_writeoff_all50_30ep_20261105",
+    "clean": [
+      1330,
+      1500
+    ],
+    "randomized": [
+      924,
+      1500
+    ],
+    "successes": 2254,
+    "episodes": 3000,
+    "rate": 75.13333333333334
+  },
+  {
+    "run": "patchwam42960_full_denoise20_all50_30ep_20261105",
+    "clean": [
+      1322,
+      1500
+    ],
+    "randomized": [
+      961,
+      1500
+    ],
+    "successes": 2283,
+    "episodes": 3000,
+    "rate": 76.1
+  },
+  {
+    "run": "patchwam42960_alltokensreset_all50_30ep_20261106",
+    "clean": [
+      1330,
+      1500
+    ],
+    "randomized": [
+      930,
+      1500
+    ],
+    "successes": 2260,
+    "episodes": 3000,
+    "rate": 75.33333333333333
+  },
+  {
+    "run": "patchwam42960_planreset_all50_30ep_20261106",
+    "clean": [
+      1325,
+      1500
+    ],
+    "randomized": [
+      935,
+      1500
+    ],
+    "successes": 2260,
+    "episodes": 3000,
+    "rate": 75.33333333333333
+  }
+]

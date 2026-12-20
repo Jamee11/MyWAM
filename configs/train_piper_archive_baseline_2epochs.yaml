@@ -1,0 +1,11 @@
+defaults:
+  - train_maniskill_archive_baseline_2epochs
+  - _self_
+
+dataloader:
+  type: piper_archive
+  manifest_path: ${oc.env:PIPER_ARCHIVE_MANIFEST,datasets/multisim_sidecar_archive_v2_20261025/manifest.ready.json}
+training:
+  save_steps: 5000
+  keep_last_k_ckpts: 1
+  output_path: ${oc.env:PIPER_BASELINE_OUTPUT,outputs/piper_baseline/archive_colorjitter_2epochs}

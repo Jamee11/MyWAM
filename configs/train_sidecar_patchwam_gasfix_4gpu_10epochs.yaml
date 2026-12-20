@@ -1,0 +1,16 @@
+# Reproduce the best PatchWAM recipe with corrected accumulation, not an extra 10 epochs after warmup.
+defaults:
+  - train_relational_sidecar_aloha50_patchwam_c2r_10epochs
+  - _self_
+
+training:
+  batch_size: 32
+  gradient_accumulation_steps: 2
+  num_epochs: 10
+  max_steps: null
+  stop_after_optimizer_updates: null
+  save_optimizer_steps: 5000
+  save_full_states_for_resume: false
+  keep_final_resume_state: false
+  keep_last_k_ckpts: 2
+  output_path: outputs/sidecar/patchwam_gasfix_10epoch

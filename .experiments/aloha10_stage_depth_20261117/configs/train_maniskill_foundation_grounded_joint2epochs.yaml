@@ -1,0 +1,13 @@
+defaults:
+  - train_maniskill_midtrain56892_grounded_2epochs
+  - _self_
+
+model:
+  architecture:
+    relational_sidecar:
+      backbone_warmup_updates: 0
+      isolation_warmup_updates: 0
+
+training:
+  finetune_ckpt_path: ${oc.env:MANISKILL_INIT_CKPT}
+  stop_after_optimizer_updates: null

@@ -1,0 +1,17 @@
+# Baseline+Aug15000：Grounding最终21480结束后自动接续
+
+2026-11-07用户要求测试baseline15000，挂当前Grounding21480之后连续评估，不提前停止当前实验。
+
+checkpoint：outputs/1106-baseline+aug/checkpoint_step_15000.safetensors，24813767464bytes，SHA878f0915da2cb48a3caddd43e335e2eeff5ba2d05ca7466156f14c4aacdc0e2d；源包transfer/verification.json已verified。15000optimizer/30000micro，中间训练权重；不是同目录最终21480。
+
+独立输出outputs/robotwin_eval/baseline_aug15000_full10_all50_30ep_after_grounded21480_20261107。queue433573执行launch_after_grounded.py，每20秒等当前Grounding21480全部100条件完成。完成后逐条件原生日志/exitcode/完整30/30唯一seed/成功数/renderer独立复核，再只退休当前Grounding两份服务，结果日志保留。其他作业不动。
+
+复用已经完成baseline21480的成熟部署/调度，baseline无Sidecar且不添加任何消融：完整原版OpenWAM+PatchWAM增强；Full10即denoise10、Eager、DiTcache .99/max3、sync32、CFG1、384×320、此run归一化/EEF20到80、官方专家筛seed/RT/动作预算/成功判据、chunk通信及camera gate、无视频。50任务×Clean/Randomized×30=3000条。
+
+内存盘空间紧张，不删除历史缓存，不再占24GB RAM；到接续时在独立checkpoint目录为指定15000创建同盘硬链接，再读完整SHA/大小，复制小型config/stats/tokenizer/marker。loader只看到本次15000，避免误选21480；原包不修改。权重仍完整GPU加载、无量化/CPU推理。
+
+两副本主体GPU2/T5 GPU3与主体GPU1/T5 GPU0，复用当前Grounding完成后的资源；32独立会话62700–62715/62720–62735交错。固定两fixture重复与跨副本一致、两端32端口身份及4个真实32×20动作wire检查通过后才启动4090。动态6GiB空余起步尽量并行；32是容量非实际并发承诺，planner初始化异常/render错误重试保持现有。
+
+报告按相同已完成条件比较baseline21480、Grounding15000和Grounding21480。Grounding额外warmup/旧GAS与非逐episode同指令配对限制保留；同15000参数更新并不自动证明全部训练预算相同。
+
+目前状态waiting_grounding21480_complete，不占模型GPU。实际启动/验收/正式SR均待接续。状态launch_status.json、launch.log；结果state.json/comparison.json。完成后检查baseline15000→21480的训练趋势及与Grounding的相同任务差异，不据阶段子集直接对全套排名。

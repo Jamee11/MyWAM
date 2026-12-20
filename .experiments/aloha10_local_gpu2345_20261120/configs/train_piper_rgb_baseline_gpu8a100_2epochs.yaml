@@ -1,0 +1,12 @@
+# Same original-WAM recipe as the local full-Piper baseline; compact train-only media.
+defaults:
+  - train_piper_archive_baseline_2epochs
+  - _self_
+
+dataloader:
+  manifest_path: ${oc.env:PIPER_ARCHIVE_MANIFEST}
+training:
+  finetune_ckpt_path: ${oc.env:PIPER_FOUNDATION_CKPT}
+  save_full_states_for_resume: false
+  keep_final_resume_state: false
+  keep_last_k_ckpts: 2

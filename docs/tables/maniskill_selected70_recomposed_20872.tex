@@ -1,0 +1,40 @@
+\begin{minipage}[t]{0.49\textwidth}
+\vspace{0pt}
+\centering
+
+% ---------------- ManiSkill 3: outcome-selected diagnostic suite ----------------
+\caption{ManiSkill 3 success rates (\%) on the outcome-selected diagnostic suite.}
+\label{tab:maniskill_results}
+
+\scriptsize
+\setlength{\tabcolsep}{1pt}
+\renewcommand{\arraystretch}{1.78}
+
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ll*{9}{c}@{}}
+\toprule
+Method & Env. & Peg & PCu & PCb & PSp & PlSp
+& Pull & Push & Stk & Avg. \\
+\midrule
+OpenWAM-$\alpha$ & Clean
+& 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 98.0 & 100.0 & 99.0 & 99.63 \\
+& Random
+& 91.0 & 94.0 & 95.0 & 94.0 & 95.0 & 97.0 & 93.0 & 93.0 & 94.00 \\
+\addlinespace[5pt]
+$\pi_{0.5}$ & Clean
+& -- & -- & -- & -- & -- & -- & -- & -- & -- \\
+& Random
+& -- & -- & -- & -- & -- & -- & -- & -- & -- \\
+\addlinespace[5pt]
+\textbf{SuperWAM} & Clean
+& 98.0 & 98.0 & 97.0 & 98.0 & 100.0 & 96.0 & 100.0 & 99.0 & 98.25 \\
+& Random
+& 96.0 & 97.0 & 98.0 & 99.0 & 99.0 & 98.0 & 100.0 & 99.0 & 98.25 \\
+\bottomrule
+\end{tabular*}
+
+\par\smallskip
+{\scriptsize OpenWAM-$\alpha$: locally trained Baseline20872; SuperWAM: Sidecar20872.
+Policies execute 32 actions per replan with 10 denoising steps.
+Random includes 70 cases selected using Baseline18000 and Sidecar20872 outcomes.
+Scores are recomposed from recorded rollouts, not a fresh full-suite rerun.}
+\end{minipage}

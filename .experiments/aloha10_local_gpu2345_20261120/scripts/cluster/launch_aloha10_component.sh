@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root="${OPENWAM_PROJECT:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)}"
+variant="${1:?Choose a component experiment}"
+shift
+code="${ALOHA10_COMPONENT_CODE:-$root/.experiments/aloha10_components_20261118}"
+export ALOHA10_VARIANT=full ALOHA10_COMPONENT="$variant"
+export ALOHA10_MANIFEST="${ALOHA10_MANIFEST:?Set ALOHA10_MANIFEST for local training}"
+export ALOHA10_FOUNDATION="${ALOHA10_FOUNDATION:?Set ALOHA10_FOUNDATION for local training}"
+export ALOHA10_OUTPUT="$root/outputs/aloha10_component_ablation/job${SLURM_JOB_ID}/$variant/runs"
+export HF_ENDPOINT=https://hf-mirror.com HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 WANDB_MODE=disabled
+export PYTHONNOUSERSITE=1 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false
+export HDF5_USE_FILE_LOCKING=FALSE HYDRA_FULL_ERROR=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True TORCH_WARM_POOL=0
+export TORCH_EXTENSIONS_DIR="$code/.cache/torch_extensions" TRITON_CACHE_DIR="$code/.cache/triton"
+unset PYTHONHOME PYTHONPATH EA_HANDOVER_DIR EA_GAS_CHECK_DIR EA_STOP_AFTER_OPT_STEPS EA_PREDECESSOR_DONE_FILE OPENWAM_PAIR_SIDECAR_ONLY
+cd "$code"
+python="$root/.venv/bin/python"
+if [[ "${CHECK_ONLY:-0}" == 1 ]]; then
+  exec "$python" scripts/cluster/train_aloha10_stage_metrics.py --config-name=train_aloha10_stage_full_5epochs "$@" --cfg job --resolve
+fi
+[[ ! -e "$ALOHA10_OUTPUT" ]] || { echo "Inspect existing run before retry: $ALOHA10_OUTPUT" >&2; exit 2; }
+exec "$python" -m torch.distributed.run --standalone --local-addr=127.0.0.1 --nnodes=1 --nproc_per_node=4 \
+ scripts/cluster/train_aloha10_stage_metrics.py --config-name=train_aloha10_stage_full_5epochs "$@"

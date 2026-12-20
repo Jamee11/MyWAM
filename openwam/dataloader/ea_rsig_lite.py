@@ -145,7 +145,7 @@ class EARSIGLiteDataset(BaseDataset):
     action_dim = 80
 
     def __init__(self, manifest_path, *, tasks=None, auxiliary=True, color_jitter=None, startup_mode="auto",
-                 patchwam_augmentation=None, retain_clean_video=False):
+                 patchwam_augmentation=None, retain_clean_video=False, epoch_alignment=1):
         self.manifest_path = str(Path(manifest_path).resolve())
         manifest = json.loads(Path(manifest_path).read_text())
         if manifest.get("contract") != "openwam_alpha_eef32_ea_lite_v1" or manifest.get("split") != "Clean":
@@ -161,6 +161,9 @@ class EARSIGLiteDataset(BaseDataset):
         if not (np.all(np.asarray(stats["min"])[rotation_dims] == -1) and np.all(np.asarray(stats["max"])[rotation_dims] == 1)):
             raise ValueError("Official Rot6D normalization must be identity")
         self.auxiliary = bool(auxiliary)
+        self.epoch_alignment = int(epoch_alignment)
+        if self.epoch_alignment < 1:
+            raise ValueError("epoch_alignment must be positive")
         self.episode_records = {}
         self.readers, self.ends, self.task_names = [], [], []
         entries = manifest["tasks"]
@@ -217,10 +220,12 @@ class EARSIGLiteDataset(BaseDataset):
         return cls(cfg["manifest_path"], tasks=cfg.get("tasks"), auxiliary=cfg.get("auxiliary", True),
                    color_jitter=cfg.get("color_jitter"), startup_mode=cfg.get("startup_mode", "prepared"),
                    patchwam_augmentation=cfg.get("patchwam_augmentation"),
-                   retain_clean_video=cfg.get('retain_clean_video',False))
+                   retain_clean_video=cfg.get('retain_clean_video',False),
+                   epoch_alignment=cfg.get('epoch_alignment',1))
 
     def __len__(self):
-        return self.ends[-1]
+        alignment = self.epoch_alignment
+        return ((self.ends[-1] + alignment - 1) // alignment) * alignment
 
     @lru_cache(maxsize=None)
     def _check_source_on_first_read(self, path):
@@ -241,6 +246,7 @@ class EARSIGLiteDataset(BaseDataset):
     def __getitem__(self, index):
         if not 0 <= index < len(self):
             raise IndexError(index)
+        index %= self.ends[-1]
         ridx = bisect_right(self.ends, index)
         reader = self.readers[ridx]
         local = index - (self.ends[ridx - 1] if ridx else 0)

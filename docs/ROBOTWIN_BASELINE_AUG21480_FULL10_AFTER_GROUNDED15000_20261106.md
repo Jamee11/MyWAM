@@ -1,0 +1,29 @@
+# Baseline+Aug21480：接续Grounding15000的标准Full10速测
+
+2026-11-06用户明确要求当前Grounding-guided15000实验结束后，测试新的baseline最终权重，标准Full10、尽量多并行4090。当前不提前中断或替换Grounding15000。
+
+checkpoint：outputs/1106-baseline+aug/checkpoint_step_21480.safetensors，24813767464 bytes，SHA256 1d0a3eddf7f2f48ada848026a3e02fb37fa8b927280751b6c58eeaaad47a975c。独立baseline训练job1310914，Foundation起点、不带Sidecar、PatchWAM图像增强，21480optimizer=42960micro，最终10epoch。不是目录README旧15000中间权重，也不是旧Sidecar权重关闭分支。
+
+最终21480独立transfer/step21480/status.json及verification.json已verified，本包README仍描述15000，不能据其旧描述选错checkpoint。RAM staging只复制指定21480及其marker，保留本run config/stats/tokenizer，不要求不存在的Sidecar contract；使用源包最新SHA。原GAS实现边界保留，非后续GAS修复训练。
+
+## 协议
+
+与当前标准Full10对齐：50任务×Clean/Randomized×各30条=3000条；denoise10、sync32、CFG1、384×320三视图、原始EEF20到80映射和本run归一化、Eager、DiT cache .99/max3、官方专家筛seed/RT/动作预算/成功判据、chunk通信/中间采集优化、无视频。baseline无Sidecar，因此Full表示完整原版模型，不人为加Sidecar。compile关闭是保持本轮推理对比一致，不是声称baseline无法compile。
+
+这是本地训练baseline+aug的完整50任务评测，不与过去baseline10740仅10任务子集混淆。对比Grounding15000时注意新baseline是完整10epoch而15000是中间训练量、Grounding另有预热，不能把差异归为完全匹配预算的模块因果。
+
+## 已运行的接续逻辑
+
+独立目录outputs/robotwin_eval/baseline_aug21480_full10_all50_30ep_after_grounded15000_20261106。queue supervisor389579执行launch_after_grounded.py，当前waiting_grounding15000_complete，每20秒读取原state，不终止当前模型/仿真。
+
+待原100条件全部complete：逐一重读native日志/exitcode/实际30条/30唯一seed/成功数及renderer错误完成独立审计，存到原实验final_independent_audit.json；随后仅退休该实验两份模型，原结果/日志保持。再流式复制baseline指定最终权重到RAM、读回验证SHA/大小，启动两副本（主体GPU0/T5 GPU6、主体GPU2/T5 GPU4），16会话各一份，端口62500–62515/62520–62535交错32会话。
+
+部署验证不使用Sidecar专属assert或hook：模型确无Sidecar、eval、10step/cache；两真实fixture各重复两次有限且一致、跨副本同新权重canonical一致。两端全部32端口readiness身份及4个真实32×20动作wire对照通过后派发4090。baseline未提前占用GPU，待实际接续验证才称启动成功。
+
+4090动态6GiB空余启动，最多32独立调度线程，按实际显存尽量并行；planner初始化异常与render错误重试沿用既有逻辑，不把基础设施异常当策略失败。模型服务每份推理锁、会话action buffer隔离。32会话是容量而非32实际仿真承诺。
+
+## 结果
+
+等待/部署看launch_status.json和launch.log；模型model_processes.json；正式进度state.json和comparison.json。报告新增same_conditions_grounded15000_comparison，按相同已完成任务比较，避免阶段子集对全套平均。
+
+历史seed与语言RNG不严格配对/不同训练预算及GAS、cache近似限制保留；完成后先看Clean/Randomized与逐任务差异，不以小样本波动宣称因果。当前只确认接续进程运行，并非baseline正式评测已启动。

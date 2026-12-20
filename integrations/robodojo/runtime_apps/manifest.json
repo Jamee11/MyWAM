@@ -1,0 +1,12 @@
+{
+  "source": "/remote-home/jinminghao/OpenWAM/integrations/robodojo/RoboDojo/third_party/IsaacLab/apps/isaaclab.python.kit",
+  "source_sha256": "c1bd3ad4796249923b3d82994abcb40c779a9bf9bae55647348a115d30b0d9a2",
+  "output": "/remote-home/jinminghao/OpenWAM/integrations/robodojo/runtime_apps/isaaclab.python.local.kit",
+  "output_sha256": "867751766467764090c4483f35576f89d7079ce69897f5727f1ca77c39dc1543",
+  "changes": [
+    "Experimental URDF exact pin2.4.31 -> installed2.4.30",
+    "Disable extension registry automatic downloads",
+    "Resolve copied application search paths to original official directories"
+  ],
+  "scope": "Independent runtime compatibility experiment; not acceptance of native robot URDF import or benchmark"
+}

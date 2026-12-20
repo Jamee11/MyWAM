@@ -1,0 +1,15 @@
+defaults:
+  - train_maniskill_archive_baseline_2epochs
+  - _self_
+
+dataloader:
+  manifest_path: ${oc.env:MANISKILL_ARCHIVE_MANIFEST}
+
+training:
+  finetune_ckpt_path: ${oc.env:MANISKILL_FOUNDATION_CKPT}
+  num_epochs: 2
+  save_steps: 5000
+  save_full_states_for_resume: false
+  keep_final_resume_state: false
+  keep_last_k_ckpts: 1
+  output_path: ${oc.env:MANISKILL_BASELINE_ARCHIVE_OUTPUT}

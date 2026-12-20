@@ -73,10 +73,14 @@ def validate_result(log: str, runtime: Path, expected: int, returncode: int) -> 
                     errors.append("native result differs from actual episode denominator")
             except (ValueError, IndexError):
                 errors.append("native result is not a scalar success rate")
+    scene_path = runtime / "scene_protocol.json"
+    scene_protocol = (json.loads(scene_path.read_text())["protocol"]
+                      if scene_path.exists() else "legacy_or_unrecorded")
     return {"complete": not errors, "errors": errors, "requested_episodes": expected,
             "completed_episodes": len(rows), "successes": rows[-1][0] if rows else 0,
             "success_rate": native_rate, "accepted_seeds": [r[2] for r in rows],
-            "native_result": str(result_path) if result_path else None, "returncode": returncode}
+            "native_result": str(result_path) if result_path else None, "returncode": returncode,
+            "scene_protocol": scene_protocol}
 
 
 def inspect_server(pid: int, checkpoint: Path, port: int, deploy_config: Path | None = None) -> dict:

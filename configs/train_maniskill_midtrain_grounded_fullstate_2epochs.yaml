@@ -1,0 +1,18 @@
+defaults:
+  - train_maniskill_midtrain56892_grounded_2epochs
+  - _self_
+
+model:
+  architecture:
+    relational_sidecar:
+      backbone_warmup_updates: 0
+      isolation_warmup_updates: 0
+
+training:
+  stop_after_optimizer_updates: null
+  # Full-state exports use microstep numbering: 10000 / acc2 = 5000 updates.
+  save_optimizer_steps: null
+  save_steps: 10000
+  save_full_states_for_resume: true
+  keep_final_resume_state: true
+  keep_last_k_ckpts: 1

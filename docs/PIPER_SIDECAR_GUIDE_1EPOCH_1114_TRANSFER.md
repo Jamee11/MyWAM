@@ -1,0 +1,20 @@
+# Piper Sidecar＋Guide1epoch最终权重回传
+
+## 2026-11-14：远端Piper Sidecar Guide1epoch最终10976回传（开始）
+用户要求最终ckpt及tokenizer/eval配套到outputs/1114-piper-sidecar-guide-1epoch。源job1331386实际run2026-11-13_16-01-00：全部四rank最终micro10976/opt5488，Piper slot退出0，midtrain56892初始化、Guide/PatchWAM/梯度平均修复、4×32acc2/global256/1epoch。先hardlink最终safetensors固定导出，复制自身config/tokenizer/norm/contract、最终四rank日志/stdout、实际launch与原batch、冻结training_source_snapshot和小trainer_state计数；不传optimizer/accelerator大state、训练数据或midtrain源权重。原job现续Pi05 ManiSkill，不停止它。
+
+远端导出transfers/1114-piper-sidecar-guide-1epoch/payload，source_inventory逐文件SHA，原weights24862363126bytes/140Sidecar/header完整已核对。本地复用SFTP-34/.partial续传与SHA后publish，controller3159423；验证controller3159514等完成后CPU检查权重header、20D统计、tokenizer、1epoch与56892来源/Guide/PatchWAM以及四rank终步，不启动GPU评测。最终完成必须看transfer/status与verification_summary，不因下载启动就称完成；现有1113 Pi05与旧Piper21952/其他实验不改。
+
+存储：远端hardlink固定导出不复制新的24GB数据块，但未来清理原weights时仍会因导出link继续占用；日志/源码额外少量。源配套不混ManiSkill/Pi05norm；评估保留Piper20D absolute EEF/robotwin_endpose_reference与三图、模型80D槽位0-9/34-43、Guide原强度，cache近似与闭环需另行核对。源batch路径名字含pi05是历史入口分派，不改变本次实际Sidecar实验来源。详见目标README_EVAL.md（传完后）及本专门文档。
+
+## 回传完成
+
+2026-11-14T06:07:24.454852+00:00：20文件24,932,008,612bytes全部源目标SHA256一致，无.partial。最终checkpoint_step_10976.safetensors存在，24862363126bytes/140Sidecar/header完整，四rank10976micro/5488optimizer全部结束，Guide/PatchWAM/1epoch/56892来源、20D finite统计与tokenizer通过CPU检查。根SHA256SUMS、README_EVAL.md、transfer/status.json与verification_summary.json、validation.log留存。未复制训练optimizer/accelerator大state，未跑GPU推理或闭环；这是文件/配置/来源验收，不代表性能验证。目标目录为用户指定outputs/1114-piper-sidecar-guide-1epoch，其余实验与源run保持。
+
+## 2026-11-14：补传同run中间10000权重（进行中）
+用户要求同Piper Guide1epoch的中间checkpoint_step_10000也回传。最终10976及20文件此前已全部SHA/CPU配套验证；这次仅新增10000（微步=5000optimizer≈0.911epoch），共用根config/tokenizer/Piper20D归一化与contract，不复制其他模型、不传optimizer。远端同run权重24862363126bytes存在，先hardlink固定到原export/payload，再源SHA清单step10000_inventory.json，复用SFTP-34单文件.partial续传/目标SHA/header140Sidecar验证后发布。独立transfer/step10000记录，不覆盖原最终校验，完成后合并根SHA256SUMS并注明指定ckpt名评估。
+尚未删除远端权重或103GiBstate，清理授权仍单独待用户确认；pin是hardlink不复制24GB块，但未来清理源时须计入链接保留占用。以step10000/status与verification_summary为完成证据，不以本日志宣布传完；GPU评测未执行。
+
+## 2026-11-14T15:16:54UTC：Piper中间10000补传完成
+
+checkpoint_step_10000.safetensors（24862363126bytes，5000 optimizer更新）已SFTP回传至outputs/1114-piper-sidecar-guide-1epoch，完整SHA与源清单一致、header140个Sidecar参数、文件长度及共享tokenizer/norm/config/contract检查通过，无.partial；根SHA256SUMS与README_EVAL已更新。最终10976和中间10000现均完整在本地；不含optimizer/state，未执行GPU评估。远端1114导出目录现可作为用户自行清理候选；源10000另有hardlink，只删导出不会释放其块，未执行任何远端删除。新任务1339462的1K预热权重固定在独立checkpoints/maniskill_foundation_clean_warmup1k，非该Piper目录。

@@ -1,0 +1,24 @@
+defaults:
+  - train_piper_archive_patchwam_2epochs
+  - _self_
+
+model:
+  architecture:
+    relational_sidecar:
+      grounding_guided_read:
+        enabled: true
+        strength: 0.5
+        uniform_mix: 0.5
+        ramp_updates: 1000
+
+training:
+  num_epochs: 1
+  max_steps: null
+  stop_after_optimizer_updates: null
+  resume_ckpt_path: null
+  save_optimizer_steps: null
+  save_steps: 10000
+  save_full_states_for_resume: true
+  keep_final_resume_state: true
+  keep_last_k_ckpts: 1
+  output_path: ${oc.env:PIPER_ARCHIVE_OUTPUT,outputs/piper_sidecar/midtrain_grounded_patchwam_1epoch}

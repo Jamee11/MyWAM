@@ -1,0 +1,19 @@
+defaults:
+  - train_piper_midtrain56892_grounded_1epoch
+  - _self_
+model:
+  architecture:
+    relational_sidecar:
+      foundation_warmstart: false
+      backbone_warmup_updates: 0
+      isolation_warmup_updates: 0
+training:
+  finetune_ckpt_path: ${oc.env:PIPER_INITIAL_CKPT}
+  resume_ckpt_path: null
+  num_epochs: 5
+  stop_after_optimizer_updates: null
+  save_optimizer_steps: 5000
+  save_steps: 10000
+  save_full_states_for_resume: false
+  keep_final_resume_state: false
+  keep_last_k_ckpts: 2

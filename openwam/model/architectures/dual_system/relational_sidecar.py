@@ -8,7 +8,7 @@ import torch
 
 from openwam.model.architectures.dual_system.joint_self_attn import DualSystemSelfAttnArchitecture
 from openwam.model.architectures.registry import register_architecture
-from openwam.model.modules.relational_sidecar import RelationalSidecar
+from openwam.model.modules.relational_sidecar import BackboneAuxiliaryHeads, RelationalSidecar, normalize_stage_indices
 
 
 @register_architecture(
@@ -32,6 +32,7 @@ class RelationalSidecarArchitecture(DualSystemSelfAttnArchitecture):
             raise ValueError("Sidecar requires the unchanged mutual + first_frame_causal masks")
         ea = dict(cfg.get("relational_sidecar", {}))
         self.sidecar_enabled = bool(ea.get("enabled", True))
+        self.backbone_aux_only = bool(ea.get("backbone_aux_only", False))
         self.tap_blocks = tuple(ea.get("tap_blocks", [7, 15, 23]))
         if (
             len(self.tap_blocks) != 3
@@ -39,8 +40,27 @@ class RelationalSidecarArchitecture(DualSystemSelfAttnArchitecture):
             or not 0 <= self.tap_blocks[0] <= self.tap_blocks[-1] < self.video_backbone.num_layers
         ):
             raise ValueError("Need three increasing, valid zero-based tap blocks")
+        self.active_stage_indices = normalize_stage_indices(ea.get("active_stage_indices"))
+        self.tap_blocks = tuple(self.tap_blocks[i] for i in self.active_stage_indices)
         self.foundation_warmstart = bool(ea.get("foundation_warmstart", False))
         self.deep_supervision = float(ea.get("deep_supervision", 0.1))
+        guided = ea.get("grounding_guided_read", {})
+        self.guided_read_enabled = bool(guided.get("enabled", False))
+        self.guided_read_strength = float(guided.get("strength", 0.5))
+        self.guided_read_ramp_updates = int(guided.get("ramp_updates", 1000))
+        self.guided_read_uniform_mix = float(guided.get("uniform_mix", 0.5))
+        if (not math.isfinite(self.guided_read_strength) or not 0 <= self.guided_read_strength <= 1
+                or not math.isfinite(self.guided_read_uniform_mix) or not 0 < self.guided_read_uniform_mix <= 1
+                or self.guided_read_ramp_updates < 0):
+            raise ValueError("Invalid grounding-guided read strength, uniform mix or ramp")
+        self.log_stage_auxiliary_metrics = bool(ea.get("log_stage_auxiliary_metrics", False))
+        self.stage_supervision_weights = ea.get("stage_supervision_weights")
+        if self.stage_supervision_weights is not None:
+            self.stage_supervision_weights = tuple(float(v) for v in self.stage_supervision_weights)
+            if (len(self.stage_supervision_weights) != len(self.tap_blocks)
+                    or not all(math.isfinite(v) and v > 0 for v in self.stage_supervision_weights)
+                    or not math.isclose(sum(self.stage_supervision_weights), 1.0, abs_tol=1e-6)):
+                raise ValueError("Stage supervision requires one positive finite weight per active stage, summing to one")
         self.aux_loss_scale = float(ea.get("aux_loss_scale", 1.0))
         self.isolation_warmup_updates = int(ea.get("isolation_warmup_updates", 0))
         self.backbone_warmup_updates = int(ea.get("backbone_warmup_updates", 0))
@@ -66,23 +86,42 @@ class RelationalSidecarArchitecture(DualSystemSelfAttnArchitecture):
         self.loss_weights = {
             k: float(ea.get(k + "_weight", v)) for k, v in (("ground", 0.025), ("relation", 0.01), ("plan", 0.05))
         }
-        self.sidecar = RelationalSidecar(
-            self.video_backbone.dim,
-            self.action_backbone.dim,
-            self.context_dim,
-            **{
-                k: ea[k]
-                for k in (
-                    "latent_dim",
-                    "heads",
-                    "num_ea_tokens",
-                    "read_gate_init",
-                    "write_gate_init",
-                    "action_conditioning",
-                )
-                if k in ea
-            },
-        )
+        disabled_group = ea.get("disabled_token_group")
+        if disabled_group is not None and (
+            disabled_group not in self.loss_weights
+            or self.loss_weights[disabled_group] != 0
+            or self.guided_read_enabled
+        ):
+            raise ValueError("Token ablation requires Guide off and the matching auxiliary loss disabled")
+        if self.backbone_aux_only:
+            if (not self.sidecar_enabled or self.guided_read_enabled or disabled_group is not None
+                or self.isolation_warmup_updates or self.backbone_warmup_updates
+                or self.aux_heads_only_after_warmup or self.aux_shared_gradient_scale != 1
+                or self.aux_gradient_anneal_updates or self.main_task_gradient_gain != 1
+                or ea.get("stage", "warmup") != "joint" or ea.get("cross_appearance", {}).get("enabled")):
+                raise ValueError("Backbone auxiliary heads require joint training without Sidecar routing")
+            self.sidecar = BackboneAuxiliaryHeads(self.video_backbone.dim, int(ea.get("latent_dim", 512)))
+        else:
+            self.sidecar = RelationalSidecar(
+                self.video_backbone.dim,
+                self.action_backbone.dim,
+                self.context_dim,
+                stage_indices=self.active_stage_indices,
+                disabled_token_group=disabled_group,
+                **{
+                    k: ea[k]
+                    for k in (
+                        "latent_dim",
+                        "heads",
+                        "num_ea_tokens",
+                        "read_gate_init",
+                        "write_gate_init",
+                        "action_conditioning",
+                        "refine_attention",
+                    )
+                    if k in ea
+                },
+            )
         self.training_stage = ea.get("stage", "warmup")
         if self.training_stage not in ("warmup", "action_only", "joint"):
             raise ValueError("Sidecar stage must be warmup, action_only or joint")
@@ -149,6 +188,14 @@ class RelationalSidecarArchitecture(DualSystemSelfAttnArchitecture):
         if hasattr(self, 'xa_projector'):
             self.xa_projector.to(device=device,dtype=dtype)
 
+    @property
+    def grounding_guidance_strength(self):
+        if not self.guided_read_enabled:
+            return 0.0
+        ramp = self.guided_read_ramp_updates
+        fraction = min(self.completed_optimizer_updates / ramp, 1.0) if self.training and ramp else 1.0
+        return self.guided_read_strength * fraction
+
     def apply_compile_optimizations(self, compile_cfg):
         # The official compiled loop contains no sidecar; never silently use it at deployment.
         self._compiled_mot_run_joint_loop = None
@@ -192,7 +239,7 @@ class RelationalSidecarArchitecture(DualSystemSelfAttnArchitecture):
     ):
         if any(k in pipeline_inputs for k in ("ea_targets", "ea_effectors", "ea_arm_present")):
             raise ValueError("Sidecar inputs are current RGB/text/80D proprio+mask only; labels stay in loss")
-        if not self.sidecar_enabled:
+        if not self.sidecar_enabled or (self.backbone_aux_only and not return_aux):
             result = super().forward(
                 noisy_actions,
                 action_timestep,
@@ -223,9 +270,13 @@ class RelationalSidecarArchitecture(DualSystemSelfAttnArchitecture):
         if mask is None:
             raise ValueError("Sidecar forward requires an explicit current 80D proprio mask")
         isolated = self.isolation_warmup_active
-        z, context, valid, arms = self.sidecar.init_tokens(
-            text.detach() if isolated else text, text_mask, proprio.detach() if isolated else proprio, mask
-        )
+        if self.backbone_aux_only:
+            observed = mask.reshape(text.shape[0], 80).bool()
+            arms = torch.stack((observed[:, :10].any(-1), observed[:, 34:44].any(-1)), dim=-1)
+        else:
+            z, context, valid, arms = self.sidecar.init_tokens(
+                text.detach() if isolated else text, text_mask, proprio.detach() if isolated else proprio, mask
+            )
         inputs = dict(pipeline_inputs)
         inputs["_proprio_sample_mask"] = mask.reshape(text.shape[0], 1, 80)
         inputs = self._append_proprio_context_token(inputs, proprio)
@@ -252,6 +303,7 @@ class RelationalSidecarArchitecture(DualSystemSelfAttnArchitecture):
             device=vs.hidden_states.device,
         )
         aux = []
+        previous_grounding = None
         action_hidden = None
         checkpointed = use_gradient_checkpointing and torch.is_grad_enabled() and not torch.is_inference_mode_enabled()
         for layer in range(vb.num_layers):
@@ -267,16 +319,27 @@ class RelationalSidecarArchitecture(DualSystemSelfAttnArchitecture):
                 index = self.tap_blocks.index(layer)
                 h, w = vs.grid_height, vs.grid_width
                 current = vs.hidden_states[:, : h * w]
-                z, output = self.sidecar.read_refine(
-                    index, z, current.detach() if isolated else current, context, valid, arms, h, w,
-                    detach_head_inputs=self.aux_heads_only_active,
-                    head_gradient_scale=self.aux_head_input_gradient_scale,
-                )
-                if not isolated:
-                    write_tokens = z
-                    if self.training and not self.backbone_warmup_active and self.main_task_gradient_gain != 1:
-                        write_tokens = z.detach() + self.main_task_gradient_gain * (z - z.detach())
-                    ast.payload.x_action = self.sidecar.write_action(index, ast.payload.x_action, write_tokens, valid)
+                if self.backbone_aux_only:
+                    output = self.sidecar(current, arms, h, w)
+                else:
+                    guided_kwargs = {}
+                    if self.guided_read_enabled:
+                        guided_kwargs = dict(grounding_output=previous_grounding,
+                                             guidance_strength=self.grounding_guidance_strength,
+                                             uniform_mix=self.guided_read_uniform_mix)
+                    z, output = self.sidecar.read_refine(
+                        index, z, current.detach() if isolated else current, context, valid, arms, h, w,
+                        detach_head_inputs=self.aux_heads_only_active,
+                        head_gradient_scale=self.aux_head_input_gradient_scale,
+                        **guided_kwargs,
+                    )
+                    if self.guided_read_enabled:
+                        previous_grounding = output
+                    if not isolated:
+                        write_tokens = z
+                        if self.training and not self.backbone_warmup_active and self.main_task_gradient_gain != 1:
+                            write_tokens = z.detach() + self.main_task_gradient_gain * (z - z.detach())
+                        ast.payload.x_action = self.sidecar.write_action(index, ast.payload.x_action, write_tokens, valid)
                 if return_aux:
                     output["read_hidden"] = current
                     aux.append(output)
@@ -322,14 +385,31 @@ class RelationalSidecarArchitecture(DualSystemSelfAttnArchitecture):
             return video, action
 
         result = super().compute_loss(forward_fn=predict, noise_context=noise_context, **inputs)
-        parts = self.sidecar.heads.losses(captured[-1], ea_targets)
+        stage_parts = [self.sidecar.heads.losses(output, ea_targets) for output in captured]
+        parts = stage_parts[-1]
         deep = (
-            self.loss_weights["ground"] * self.sidecar.heads.losses(captured[0], ea_targets)["ground"]
-            + self.loss_weights["relation"] * self.sidecar.heads.losses(captured[1], ea_targets)["relation"]
+            self.loss_weights["ground"] * stage_parts[0]["ground"]
+            + self.loss_weights["relation"] * stage_parts[min(1, len(stage_parts) - 1)]["relation"]
         )
-        extra = self.aux_loss_scale * (
-            sum(self.loss_weights[k] * v for k, v in parts.items()) + self.deep_supervision * deep
-        )
+        if self.stage_supervision_weights is None:
+            extra = self.aux_loss_scale * (
+                sum(self.loss_weights[k] * v for k, v in parts.items()) + self.deep_supervision * deep
+            )
+        else:
+            # Redistribute the old per-task coefficient budgets; do not add deep supervision twice.
+            contributions = [
+                self.aux_loss_scale * weight * sum(
+                    self.loss_weights[k] * (1 + self.deep_supervision if k in ("ground", "relation") else 1) * v
+                    for k, v in values.items()
+                )
+                for weight, values in zip(self.stage_supervision_weights, stage_parts)
+            ]
+            extra = sum(contributions)
+            for i, values in enumerate(stage_parts):
+                result[f"loss_ea_stage_{i}"] = contributions[i].detach()
+        if self.stage_supervision_weights is not None or self.log_stage_auxiliary_metrics:
+            for i, values in enumerate(stage_parts):
+                result.update({f"loss_ea_stage_{i}_{k}": v.detach() for k, v in values.items()})
         result["loss"] = result["loss"] + extra
         result.update(
             loss_ea=extra.detach(), loss_ea_deep=deep.detach(), **{f"loss_ea_{k}": v.detach() for k, v in parts.items()}
@@ -338,6 +418,8 @@ class RelationalSidecarArchitecture(DualSystemSelfAttnArchitecture):
             weighted,metrics = self._xa_state.objective(aligned[0],extra,self.completed_optimizer_updates)
             result['loss'] = result['loss']+weighted
             result.update(metrics)
+        if self.guided_read_enabled:
+            result["ea_grounding_guidance_strength"] = extra.new_tensor(self.grounding_guidance_strength)
         if self.isolation_warmup_updates:
             result["ea_isolation_warmup"] = extra.new_tensor(float(self.isolation_warmup_active))
         if self.backbone_warmup_updates:
@@ -350,7 +432,7 @@ class RelationalSidecarArchitecture(DualSystemSelfAttnArchitecture):
             result["ea_main_task_gradient_gain"] = extra.new_tensor(
                 self.main_task_gradient_gain if self.training and not self.backbone_warmup_active else 1.0
             )
-        for i, stage in enumerate(self.sidecar.stages):
+        for i, stage in enumerate(getattr(self.sidecar, "stages", ())):
             result[f"ea_read_gate_{i}"] = stage.alpha.detach()
             result[f"ea_write_gate_{i}"] = stage.write.beta.detach()
         return result
@@ -362,7 +444,7 @@ class RelationalSidecarArchitecture(DualSystemSelfAttnArchitecture):
     def generate(self, *, proprio=None, active_action_mask=None, **kwargs):
         if any(k in kwargs for k in ("ea_targets", "ea_effectors", "ea_arm_present")):
             raise ValueError("Privileged or legacy EA context is forbidden during Sidecar generation")
-        if not self.sidecar_enabled:
+        if not self.sidecar_enabled or self.backbone_aux_only:
             return super().generate(proprio=proprio, active_action_mask=active_action_mask, **kwargs)
         if kwargs.get("cfg_scale", 1) != 1 or kwargs.get("dit_cache") is not None:
             raise ValueError("Initial Sidecar deployment requires CFG=1 and DiT cache disabled")
@@ -411,7 +493,9 @@ class RelationalSidecarArchitecture(DualSystemSelfAttnArchitecture):
                 dict(
                     version=1,
                     tap_blocks=self.tap_blocks,
-                    tokens=15,
+                    active_stage_indices=self.active_stage_indices,
+                    tokens=0 if self.backbone_aux_only else 15,
+                    backbone_aux_only=self.backbone_aux_only,
                     action_dim=80,
                     plan_steps=[8, 16, 32],
                     input_context="current normalized 80D proprio plus dimension mask",

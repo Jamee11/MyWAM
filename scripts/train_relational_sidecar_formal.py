@@ -15,8 +15,9 @@ sys.path.insert(0, str(ROOT))
 
 def selected_gpu_memory():
     selected = os.environ["CUDA_VISIBLE_DEVICES"].split(",")
-    if selected != ["0", "1", "2", "3"]:
-        raise ValueError("This launch is allocated physical GPU0,1,2,3")
+    expected = os.environ.get("EA_HANDOVER_GPUS", "0,1,2,3").split(",")
+    if len(expected) != 4 or len(set(expected)) != 4 or selected != expected:
+        raise ValueError("This launch is allocated physical GPU" + ",".join(expected))
     output = subprocess.check_output(
         ["nvidia-smi", "--query-gpu=index,name,memory.total,memory.free", "--format=csv,noheader,nounits"],
         text=True,
@@ -38,20 +39,26 @@ def write_marker(path, payload):
 def wait_for_gpu_release(handover):
     memory = selected_gpu_memory()
     predecessor_marker = os.environ.get("EA_PREDECESSOR_DONE_FILE")
+    min_free_mib = int(os.environ.get("EA_HANDOVER_MIN_FREE_MIB", "70000"))
     write_marker(handover / "cpu_ready.json", dict(
         utc=datetime.now(timezone.utc).isoformat(), status="waiting_for_old_gpu_job_release",
         gpu_free_mib=memory, notice_seconds=90,
     ))
-    print("GPU_HANDOVER_READY: CPU weights ready; notify user now. Waiting at least 90s and for all GPU0-3 >=70000MiB free.", flush=True)
+    print(f"GPU_HANDOVER_READY: CPU weights ready. Waiting at least 90s and for GPUs {','.join(memory)} >= {min_free_mib}MiB free.", flush=True)
     ready_at = time.monotonic()
     while (
-        time.monotonic() - ready_at < 90 or min(memory.values()) < 70000
+        time.monotonic() - ready_at < 90 or min(memory.values()) < min_free_mib
         or (predecessor_marker and not Path(predecessor_marker).exists())
     ):
         time.sleep(5)
         memory = selected_gpu_memory()
     if predecessor_marker and json.loads(Path(predecessor_marker).read_text()).get("status") != "complete":
         raise RuntimeError("Predecessor training did not complete normally")
+    gradient_check = os.environ.get("EA_GAS_CHECK_DIR")
+    if gradient_check:
+        subprocess.run([
+            sys.executable, str(ROOT / "scripts/cluster/check_grad_accumulation.py"), gradient_check,
+        ], check=True)
     write_marker(handover / "gpu_release.json", dict(utc=datetime.now(timezone.utc).isoformat(), gpu_free_mib=memory))
     print("GPU_HANDOVER_RELEASED: old allocation cleared; preparing DeepSpeed model.", flush=True)
 
@@ -87,9 +94,9 @@ def main():
                 wam_ramp_updates=getattr(getattr(self, "sidecar_lr_screen", None), "ramp_updates", None),
                 finetune_ckpt_path=str(self.cfg.training.finetune_ckpt_path),
                 resume_ckpt_path=getattr(self.cfg.training, "resume_ckpt_path", None),
-                patchwam_augmentation_active=bool(getattr(self.dataset, "readers", None)) and all(
+                patchwam_augmentation_active=getattr(self.dataset, '_patchwam', None) is not None or (bool(getattr(self.dataset, "readers", None)) and all(
                     getattr(reader, "_patchwam_augmentation", None) is not None for reader in self.dataset.readers
-                ),
+                )),
             ))
             wait_for_gpu_release(handover)
         else:

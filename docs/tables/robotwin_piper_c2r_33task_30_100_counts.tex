@@ -1,0 +1,62 @@
+\begin{table*}[t]
+\centering
+\caption{
+\textbf{Per-task success counts on RoboTwin 2.0 Piper under C2R training.}
+All methods are evaluated on the same 33 tasks in Clean and Randomized
+settings. Each task cell reports the number of successes in 30 trials,
+followed by the cumulative number of successes in 100 trials in
+parentheses. The 100-trial evaluation retains the first 30 trials
+and adds 70 trials, with an updated instruction pool for the added
+trials. Bold marks the best result for each task and test domain
+at each trial budget, including ties. Summary rows report success
+rates (\%) in the same 30 (100) format.
+}
+\label{tab:supp_piper_c2r_30_100}
+\scriptsize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Clean} & \multicolumn{3}{c}{Randomized} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Task & $\pi_{0.5}$ & OpenWAM-$\alpha$ & SuperWAM
+     & $\pi_{0.5}$ & OpenWAM-$\alpha$ & SuperWAM \\
+\midrule
+\texttt{beat\_block\_hammer} & 21 (\textbf{81}) & 19 (56) & \textbf{24} (68) & 3 (3) & \textbf{12} (30) & 9 (\textbf{33}) \\
+\texttt{blocks\_ranking\_rgb} & 23 (80) & \textbf{25} (\textbf{89}) & \textbf{25} (86) & 9 (26) & \textbf{16} (46) & \textbf{16} (\textbf{57}) \\
+\texttt{blocks\_ranking\_size} & 10 (41) & \textbf{19} (\textbf{62}) & 15 (50) & 2 (8) & 0 (11) & \textbf{6} (\textbf{17}) \\
+\texttt{click\_bell} & 18 (71) & \textbf{30} (\textbf{100}) & \textbf{30} (\textbf{100}) & 17 (57) & 21 (74) & \textbf{23} (\textbf{79}) \\
+\texttt{grab\_roller} & \textbf{30} (99) & \textbf{30} (\textbf{100}) & \textbf{30} (98) & 19 (59) & 16 (55) & \textbf{22} (\textbf{77}) \\
+\texttt{handover\_block} & 15 (47) & \textbf{24} (\textbf{88}) & 19 (61) & 0 (4) & \textbf{16} (\textbf{48}) & 13 (42) \\
+\texttt{handover\_mic} & 24 (79) & \textbf{27} (\textbf{89}) & \textbf{27} (87) & 6 (21) & 10 (42) & \textbf{13} (\textbf{44}) \\
+\texttt{lift\_pot} & \textbf{26} (\textbf{77}) & 19 (68) & 16 (61) & 1 (1) & 7 (22) & \textbf{14} (\textbf{31}) \\
+\texttt{move\_can\_pot} & 19 (63) & 23 (77) & \textbf{26} (\textbf{79}) & 1 (3) & 9 (37) & \textbf{16} (\textbf{54}) \\
+\texttt{move\_pillbottle\_pad} & 22 (77) & \textbf{29} (97) & \textbf{29} (\textbf{99}) & 3 (13) & 10 (33) & \textbf{14} (\textbf{44}) \\
+\texttt{move\_playingcard\_away} & 18 (63) & 27 (92) & \textbf{28} (\textbf{96}) & 5 (20) & 17 (60) & \textbf{19} (\textbf{62}) \\
+\texttt{move\_stapler\_pad} & 24 (74) & 26 (84) & \textbf{30} (\textbf{92}) & 4 (12) & 9 (16) & \textbf{11} (\textbf{30}) \\
+\texttt{open\_laptop} & \textbf{26} (\textbf{93}) & 24 (81) & 19 (75) & 10 (26) & 11 (44) & \textbf{15} (\textbf{51}) \\
+\texttt{pick\_diverse\_bottles} & 13 (48) & \textbf{15} (\textbf{63}) & 14 (61) & 4 (16) & \textbf{13} (\textbf{48}) & 8 (45) \\
+\texttt{pick\_dual\_bottles} & 27 (90) & 28 (\textbf{98}) & \textbf{30} (97) & 3 (17) & 19 (70) & \textbf{24} (\textbf{78}) \\
+\texttt{place\_a2b\_left} & 19 (69) & 27 (\textbf{89}) & \textbf{29} (\textbf{89}) & 10 (21) & \textbf{19} (\textbf{49}) & 17 (43) \\
+\texttt{place\_a2b\_right} & 18 (60) & \textbf{30} (\textbf{93}) & 29 (90) & 6 (17) & 15 (51) & \textbf{19} (\textbf{53}) \\
+\texttt{place\_bread\_basket} & 17 (56) & \textbf{26} (\textbf{92}) & \textbf{26} (91) & 7 (18) & 18 (51) & \textbf{19} (\textbf{54}) \\
+\texttt{place\_burger\_fries} & 27 (91) & \textbf{30} (\textbf{99}) & \textbf{30} (98) & 8 (30) & 13 (56) & \textbf{16} (\textbf{58}) \\
+\texttt{place\_container\_plate} & 28 (97) & \textbf{30} (\textbf{100}) & \textbf{30} (98) & 11 (46) & 22 (73) & \textbf{25} (\textbf{76}) \\
+\texttt{place\_dual\_shoes} & 21 (73) & 24 (85) & \textbf{26} (\textbf{88}) & 6 (\textbf{14}) & 1 (1) & \textbf{7} (\textbf{14}) \\
+\texttt{place\_empty\_cup} & \textbf{30} (\textbf{91}) & 29 (83) & 26 (86) & \textbf{26} (75) & 23 (\textbf{80}) & 24 (71) \\
+\texttt{place\_mouse\_pad} & 18 (61) & \textbf{29} (\textbf{97}) & 26 (95) & 3 (8) & 6 (20) & \textbf{10} (\textbf{40}) \\
+\texttt{place\_object\_stand} & 24 (76) & \textbf{28} (90) & 26 (\textbf{96}) & 11 (44) & 17 (62) & \textbf{25} (\textbf{71}) \\
+\texttt{place\_phone\_stand} & 16 (53) & \textbf{28} (\textbf{80}) & 24 (74) & 2 (10) & 7 (23) & \textbf{11} (\textbf{30}) \\
+\texttt{place\_shoe} & 26 (88) & \textbf{30} (\textbf{99}) & \textbf{30} (95) & 18 (51) & 20 (54) & \textbf{21} (\textbf{59}) \\
+\texttt{press\_stapler} & 28 (\textbf{97}) & 25 (93) & \textbf{30} (96) & 17 (60) & \textbf{20} (71) & \textbf{20} (\textbf{77}) \\
+\texttt{shake\_bottle} & \textbf{30} (99) & \textbf{30} (\textbf{100}) & 29 (97) & 24 (86) & 26 (86) & \textbf{27} (\textbf{90}) \\
+\texttt{shake\_bottle\_horizontally} & \textbf{30} (99) & \textbf{30} (\textbf{100}) & \textbf{30} (\textbf{100}) & \textbf{27} (89) & \textbf{27} (\textbf{90}) & \textbf{27} (89) \\
+\texttt{stack\_blocks\_two} & 28 (86) & 28 (\textbf{97}) & \textbf{29} (93) & 13 (35) & \textbf{21} (\textbf{78}) & \textbf{21} (74) \\
+\texttt{stack\_bowls\_two} & \textbf{29} (95) & 28 (93) & 28 (\textbf{97}) & 13 (37) & \textbf{26} (\textbf{75}) & 23 (66) \\
+\texttt{stamp\_seal} & 17 (49) & \textbf{30} (\textbf{98}) & \textbf{30} (\textbf{98}) & 5 (10) & 10 (\textbf{38}) & \textbf{11} (30) \\
+\texttt{turn\_switch} & \textbf{19} (58) & 16 (\textbf{69}) & 17 (56) & 10 (33) & \textbf{19} (\textbf{62}) & 17 (48) \\
+\midrule
+\textbf{33-task avg.\ (\%)} & 74.85 (75.18) & \textbf{87.17} (\textbf{87.91}) & 86.57 (86.27) & 30.71 (29.39) & 50.10 (50.18) & \textbf{56.87} (\textbf{54.15}) \\
+\textbf{Overall avg.\ (\%)} & \multicolumn{6}{l@{}}{$\pi_{0.5}$ 52.78 (52.29)\quad OpenWAM-$\alpha$ 68.64 (69.05)\quad SuperWAM \textbf{71.72} (\textbf{70.21})} \\
+\bottomrule
+\end{tabular}
+\end{table*}

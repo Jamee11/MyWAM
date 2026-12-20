@@ -43,6 +43,23 @@ def test_reject_wrong_gpu_selection(monkeypatch):
         gate.selected_gpu_memory()
 
 
+def test_explicit_last_four_cards_and_capacity_threshold(monkeypatch, tmp_path):
+    gate = load_gate()
+    monkeypatch.setenv('CUDA_VISIBLE_DEVICES', '4,5,6,7')
+    monkeypatch.setenv('EA_HANDOVER_GPUS', '4,5,6,7')
+    monkeypatch.setenv('EA_HANDOVER_MIN_FREE_MIB', '78000')
+    monkeypatch.setattr(gate.subprocess, 'check_output', lambda *a, **kw:
+                        '\n'.join(f'{i}, NVIDIA A100, 81920, 80000' for i in range(4, 8)))
+    assert set(gate.selected_gpu_memory()) == {'4', '5', '6', '7'}
+    clock = [0]
+    monkeypatch.setattr(gate, 'time', SimpleNamespace(monotonic=lambda: clock[0],
+                        sleep=lambda seconds: clock.__setitem__(0, clock[0] + seconds)))
+    monkeypatch.setattr(gate, 'selected_gpu_memory', lambda:
+                        {str(i): 77000 if clock[0] < 120 else 80000 for i in range(4, 8)})
+    gate.wait_for_gpu_release(tmp_path)
+    assert clock[0] == 120
+
+
 def test_free_gpus_still_wait_for_predecessor_completion(monkeypatch, tmp_path):
     gate = load_gate()
     clock = [0]

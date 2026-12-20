@@ -1,0 +1,12 @@
+# Same saved Grounding 2K weights and joint recipe; correct GAS averaging in the trainer.
+defaults:
+  - train_sidecar_grounded_joint10epoch_4gpu
+  - _self_
+
+training:
+  num_epochs: 10
+  max_steps: null
+  resume_ckpt_path: null
+  stop_after_optimizer_updates: null
+  keep_last_k_ckpts: 2
+  output_path: outputs/sidecar/grounded_gasfix_warmstart_10epoch

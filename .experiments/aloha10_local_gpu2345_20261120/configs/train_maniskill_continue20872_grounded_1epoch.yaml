@@ -1,0 +1,16 @@
+# Weights-only continuation from the original ManiSkill one-epoch checkpoint.
+defaults:
+  - train_maniskill_continue20872_rgb16k_1epoch
+  - _self_
+
+model:
+  architecture:
+    relational_sidecar:
+      grounding_guided_read:
+        enabled: true
+        strength: 0.5
+        uniform_mix: 0.5
+        ramp_updates: 1000
+
+training:
+  output_path: ${oc.env:MANISKILL_ARCHIVE_OUTPUT,outputs/maniskill_sidecar/continue20872_grounded_1epoch}

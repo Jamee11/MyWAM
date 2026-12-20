@@ -37,6 +37,25 @@ def canvas_bbox_targets(boxes, valid, height, width):
     return density / density.sum((-3, -2, -1), keepdim=True).clamp_min(1e-8)
 
 
+def grounding_read_bias(output, heads, dtype, strength, uniform_mix):
+    """Route each arm's Relation/Plan queries with the previous tap's predicted Object/Goal maps."""
+    attention = output["grounding"]["attention"].float()
+    b, _, patches = attention.shape
+    maps = attention.reshape(b, 2, 2, patches)
+    confidence = output["grounding"]["presence_logits"].float().sigmoid().reshape(b, 2, 2)
+    confidence = confidence * output["track_valid_logits"].float().sigmoid()[..., None]
+    confidence = confidence * output["arm_present"].float()[..., None]
+    # Missing/uncertain roles fall back to uniform visual context, never simulator labels.
+    maps = confidence[..., None] * maps + (1 - confidence[..., None]) / patches
+    object_prior, pair_prior = maps[:, :, 0], maps.mean(2)
+    relation_prior = torch.stack((object_prior, pair_prior), 2).reshape(b, 4, patches)
+    prior = torch.cat((relation_prior, pair_prior.repeat(1, 3, 1)), 1)
+    log_prior = ((1 - uniform_mix) * prior * patches + uniform_mix).log() * strength
+    bias = log_prior.new_zeros(b, 15, patches)
+    bias[:, 4:8], bias[:, 9:15] = log_prior[:, :4], log_prior[:, 4:]
+    return bias[:, None].expand(-1, heads, -1, -1).reshape(b * heads, 15, patches).to(dtype)
+
+
 class ActionWriteAdapter(nn.Module):
     def __init__(self, action_dim, dim, heads, gate_init):
         super().__init__()
@@ -67,14 +86,16 @@ class SidecarStage(nn.Module):
         self.context = nn.Linear(dim, dim)
         self.write = ActionWriteAdapter(action_dim, dim, heads, write_gate_init)
 
-    def forward(self, tokens, current, context, valid, height, width):
+    def forward(self, tokens, current, context, valid, height, width, read_bias=None, *, refine_attention=True):
         x, y, view = canvas_geometry(height, width, current.device)
         position = torch.cat((torch.stack((x, y), -1), F.one_hot(view, 3)), -1)
         features = self.projector(current) + self.position(position.flatten(0, 1).to(current.dtype))[None]
-        read = self.read(self.read_norm(tokens), features, features, need_weights=False)[0]
+        read_kwargs = {} if read_bias is None else {"attn_mask": read_bias}
+        read = self.read(self.read_norm(tokens), features, features, need_weights=False, **read_kwargs)[0]
         tokens = tokens + self.alpha.to(tokens.dtype) * read
-        q = self.refine_norm(tokens + self.context(context)[:, None])
-        tokens = tokens + self.refine(q, q, q, key_padding_mask=~valid, need_weights=False)[0]
+        if refine_attention:
+            q = self.refine_norm(tokens + self.context(context)[:, None])
+            tokens = tokens + self.refine(q, q, q, key_padding_mask=~valid, need_weights=False)[0]
         tokens = (tokens + self.ffn(tokens)) * valid[..., None]
         return tokens, features
 
@@ -136,7 +157,32 @@ class EAHeads(nn.Module):
         return EARSIGV3Module._dual_track_losses(proxy, output, targets)
 
 
+class BackboneAuxiliaryHeads(nn.Module):
+    """Shared prediction heads applied independently to each backbone tap."""
+
+    def __init__(self, video_dim, dim):
+        super().__init__()
+        self.projector = nn.Sequential(nn.LayerNorm(video_dim), nn.Linear(video_dim, dim))
+        self.role_features = nn.Linear(dim, 15 * dim)
+        self.heads = EAHeads(dim)
+
+    def forward(self, current, arms, height, width):
+        features = self.projector(current)
+        roles = self.role_features(features.mean(dim=1)).reshape(current.shape[0], 15, -1)
+        return self.heads(roles, features, arms, height, width)
+
+
+def normalize_stage_indices(value=None):
+    indices = (0, 1, 2) if value is None else tuple(value)
+    if (not indices or any(type(i) is not int or i not in (0, 1, 2) for i in indices)
+            or tuple(sorted(set(indices))) != indices):
+        raise ValueError("Active stage indices must be a nonempty increasing subset of [0,1,2]")
+    return indices
+
+
 class RelationalSidecar(nn.Module):
+    TOKEN_GROUPS = {"ground": (0, 4), "relation": (4, 8), "plan": (9, 15)}
+
     def __init__(
         self,
         video_dim,
@@ -149,11 +195,18 @@ class RelationalSidecar(nn.Module):
         read_gate_init=0.01,
         write_gate_init=0.0,
         action_conditioning=True,
+        stage_indices=None,
+        disabled_token_group=None,
+        refine_attention=True,
     ):
         super().__init__()
         if num_ea_tokens != 15 or latent_dim % heads:
             raise ValueError("Sidecar requires 15 tokens and latent_dim divisible by heads")
         self.action_conditioning = bool(action_conditioning)
+        if disabled_token_group is not None and disabled_token_group not in self.TOKEN_GROUPS:
+            raise ValueError(f"Unknown Sidecar token group: {disabled_token_group}")
+        self.disabled_token_group = disabled_token_group
+        self.refine_attention = bool(refine_attention)
         self.role_tokens = nn.Parameter(torch.randn(15, latent_dim) * 0.02)
         self.text = nn.Linear(text_dim, latent_dim)
         self.proprio = nn.Sequential(nn.Linear(160, latent_dim), nn.SiLU(), nn.Linear(latent_dim, latent_dim))
@@ -161,9 +214,16 @@ class RelationalSidecar(nn.Module):
             [SidecarStage(video_dim, action_dim, latent_dim, heads, read_gate_init, write_gate_init) for _ in range(3)]
         )
         self.heads = EAHeads(latent_dim)
+        # Select after the original initialization to preserve matching heads and stage parameters.
+        self.stage_indices = normalize_stage_indices(stage_indices)
+        self.stages = nn.ModuleList([self.stages[i] for i in self.stage_indices])
         if not self.action_conditioning:
             for stage in self.stages:
                 stage.write.requires_grad_(False)
+        if not self.refine_attention:
+            for stage in self.stages:
+                for module in (stage.refine, stage.refine_norm, stage.context):
+                    module.requires_grad_(False)
 
     def init_tokens(self, text, text_mask, proprio, proprio_mask):
         b = text.shape[0]
@@ -178,6 +238,9 @@ class RelationalSidecar(nn.Module):
             (arms.repeat_interleave(2, 1), arms.repeat_interleave(2, 1), arms.any(-1, keepdim=True), arms.repeat(1, 3)),
             -1,
         )
+        if self.disabled_token_group is not None:
+            start, end = self.TOKEN_GROUPS[self.disabled_token_group]
+            valid[:, start:end] = False
         if text_mask is None:
             text_mask = torch.ones(text.shape[:2], device=text.device, dtype=torch.bool)
         weights = text_mask.to(text.dtype)
@@ -189,10 +252,18 @@ class RelationalSidecar(nn.Module):
     def read_refine(
         self, index, tokens, current, context, valid, arms, height, width, *,
         detach_head_inputs=False, head_gradient_scale=1.0,
+        grounding_output=None, guidance_strength=0.0, uniform_mix=0.5,
     ):
         if current.shape[1] != height * width:
             raise ValueError("Sidecar must read exactly the runtime first-frame grid")
-        tokens, features = self.stages[index](tokens, current, context, valid, height, width)
+        bias = None
+        if grounding_output is not None and guidance_strength > 0:
+            bias = grounding_read_bias(
+                grounding_output, self.stages[index].read.num_heads, current.dtype, guidance_strength, uniform_mix
+            )
+        tokens, features = self.stages[index](
+            tokens, current, context, valid, height, width, bias, refine_attention=self.refine_attention
+        )
         # Keep the original token graph for later stages and Action Write.
         head_tokens = tokens.detach() if detach_head_inputs else tokens
         head_features = features.detach() if detach_head_inputs else features

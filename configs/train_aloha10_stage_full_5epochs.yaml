@@ -1,0 +1,65 @@
+defaults:
+  - train_relational_sidecar_aloha50_patchwam_c2r_10epochs
+  - _self_
+
+model:
+  architecture:
+    relational_sidecar:
+      stage: joint
+      foundation_warmstart: true
+      active_stage_indices: [0, 1, 2]
+      backbone_warmup_updates: 0
+      isolation_warmup_updates: 0
+      stage_supervision_weights: null
+      log_stage_auxiliary_metrics: true
+      aux_heads_only_after_warmup: false
+      aux_shared_gradient_scale: 1.0
+      aux_gradient_anneal_updates: 0
+      main_task_gradient_gain: 1.0
+      aux_loss_scale: 0.5
+      grounding_guided_read:
+        enabled: false
+        strength: 0.0
+        ramp_updates: 0
+        uniform_mix: 0.5
+      cross_appearance:
+        enabled: false
+
+dataloader:
+  manifest_path: ${oc.env:ALOHA10_MANIFEST}
+  epoch_alignment: 256
+  tasks:
+    - adjust_bottle
+    - beat_block_hammer
+    - handover_block
+    - place_bread_skillet
+    - place_burger_fries
+    - put_bottles_dustbin
+    - place_object_basket
+    - place_cans_plasticbox
+    - stack_blocks_three
+    - open_microwave
+  color_jitter:
+    enabled: false
+
+training:
+  finetune_ckpt_path: ${oc.env:ALOHA10_FOUNDATION}
+  resume_ckpt_path: null
+  batch_size: 32
+  gradient_accumulation_steps: 2
+  num_epochs: 5
+  max_steps: null
+  stop_after_optimizer_updates: null
+  learning_rate: 1e-4
+  action_lr: 1e-4
+  video_lr: 1e-4
+  sidecar_lr: 5e-5
+  sidecar_lr_screen: null
+  save_optimizer_steps: 5000
+  save_steps: 10000
+  save_full_states_for_resume: false
+  keep_final_resume_state: false
+  keep_last_k_ckpts: 2
+  output_path: ${oc.env:ALOHA10_OUTPUT}
+project:
+  seed: 42

@@ -1,0 +1,8 @@
+
+
+## 2026-11-15T20:58:21.115293+00:00：本地Clean baseline后接指定Clean1K Sidecar完整版2epoch
+用户明确要求连续使用GPU2/3/4/5，baseline最终保存并退出后，从outputs/1112-maniskill-2epoch-guide/unused_clean_warmup1k/checkpoint_step_1000.safetensors进行weights-only初始化，fresh optimizer/scheduler，从0联合更新2个完整Clean epoch，不重复1K预热。Clean4000/8任务666699→666880窗口与baseline相同；4×32acc2/global256，5210optimizer/10420micro。完整版Guide .5/mix.5/ramp1000、PatchWAM开启、ColorJitter独立关闭、EA共享梯度1、joint/no额外WAM冻结/no isolation/no LR screen；每5000更新保存完整state及权重，keep1，最终权重10420。
+新增独立输出/remote-home/jinminghao/OpenWAM/outputs/maniskill_sidecar/clean_warmup1k_guide_patchwam_joint2epochs_20261115T205615Z，source_snapshot、resolved config、preflight和spec已固定；header140 Sidecar张量及完整长度、源数据norm SHA相同、真实PatchWAM样本含EA/动作32×80/单臂mask10且有限通过。3项CPU交接模拟覆盖剩余步数、正常完成后放行、不完整final不得误启动；不以mock宣称真实交接成功。
+跟进PID3344998已提交：暂停仅旧Python monitor3280089（不暂停/停止torchrun3280100及训练rank），接管每10秒状态回报，剩300更新改1秒、最后5更新每0.1秒；已复用的CUDA helper3279932在所有训练rank退出后立即hold空闲显存，再验证四rank5210/final marker/最终safetensors长度，才启动下一四rank。训练中不额外分配等待张量，不在周期保存时抢显存。旧monitor暂停是为避免其在结束时stop现有helper而丢失接续；新coordinator若在前任仍活着时异常会恢复旧monitor，实际训练不改。
+提前加载仅CPU配置/索引/实样本和权重页缓存，未宣称CUDA已建模；baseline高显存阶段不再加四个CUDA context，以免制造OOM。允许的fallback是前任退出→立即已有helper hold→CPU模型加载几分钟→CPU ready且容量满足后release→GPU/DeepSpeed，无法保证零毫秒空窗或共享卡独占。前任不完整时保留自有GPU缓冲并记录阻塞，不覆盖/跳过未完成baseline。原baseline final和5K完整state仍保留。
+目前仍等待前任正常完成，后续实际交接/首更新与完整state保存恢复尚未验证。PatchWAM颜色语义、源warmup额外1000更新预算、baseline ColorJitter与Sidecar增强差异、历史GAS和无偏评估集边界仍保留，不把此对照称纯结构因果收益。

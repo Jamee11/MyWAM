@@ -111,12 +111,18 @@ def task_names() -> list[str]:
 
 
 def manifest_cache_key(inputs: dict[str, Any]) -> dict[str, Any]:
-    return {
+    key = {
         "benchmark": "robotwin",
         "task": inputs["task"],
         "mode": inputs["mode"],
         "seed": 0,
     }
+    from benchmarks.robotwin.scene_protocol import FIXED_PROTOCOL, scene_protocol_name
+    if (inputs["task"] in ("put_bottles_dustbin", "dump_bin_bigbin")
+            and inputs["mode"].endswith("randomized")
+            and scene_protocol_name() == FIXED_PROTOCOL):
+        key["scene_protocol"] = FIXED_PROTOCOL
+    return key
 
 
 def parse_tasks(value: str) -> list[str]:

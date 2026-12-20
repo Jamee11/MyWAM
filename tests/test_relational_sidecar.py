@@ -45,7 +45,9 @@ def make(monkeypatch):
 
     def build(stage="joint", enabled=True, conditioning=True, cls=RelationalSidecarArchitecture, dtype=torch.float32,
               isolation_updates=0, aux_loss_scale=1.0, backbone_updates=0, heads_only=False,
-              shared_gradient_scale=1.0, gradient_anneal_updates=0, main_task_gain=1.0):
+              shared_gradient_scale=1.0, gradient_anneal_updates=0, main_task_gain=1.0,
+              stage_supervision_weights=None, grounding_guided_read=None, active_stages=None,
+              backbone_aux_only=False):
         cfg = dict(
             dim=32,
             ffn_dim=64,
@@ -58,6 +60,7 @@ def make(monkeypatch):
             mot_checkpoint_mixed_attn=True,
             relational_sidecar=dict(
                 latent_dim=32,
+                backbone_aux_only=backbone_aux_only,
                 heads=4,
                 tap_blocks=[0, 1, 2],
                 enabled=enabled,
@@ -71,8 +74,12 @@ def make(monkeypatch):
                 aux_shared_gradient_scale=shared_gradient_scale,
                 aux_gradient_anneal_updates=gradient_anneal_updates,
                 main_task_gradient_gain=main_task_gain,
+                stage_supervision_weights=stage_supervision_weights,
+                grounding_guided_read=grounding_guided_read or {},
             ),
         )
+        if active_stages is not None:
+            cfg["relational_sidecar"]["active_stage_indices"] = active_stages
         model = cls(cfg)
         model.set_dtype_device(dtype, torch.device("cpu"))
         model.action_backbone.scheduler.set_timesteps(10, training=True)

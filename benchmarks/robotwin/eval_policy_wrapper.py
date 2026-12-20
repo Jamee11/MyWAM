@@ -480,6 +480,8 @@ def bootstrap_robotwin_module(*, install_trace_hooks: bool = True):
     _prewarm_cuda_for_curobo()
     _patch_warp_torch_namespace()
     module = _load_robotwin_eval_module(robotwin_path)
+    from benchmarks.robotwin.scene_protocol import install_scene_protocol
+    install_scene_protocol(module, runtime_root)
     if os.environ.get("ROBOTWIN_ENABLE_PLANNER_FALLBACK", "") == "1":
         _install_robot_planner_fallbacks(robotwin_path)
     if install_trace_hooks:
@@ -521,6 +523,8 @@ def _initialize_eval_task_state(task_name: str, task_env: Any) -> None:
 
 def _install_manifest(module) -> None:
     """Replace policy rollout with a contiguous expert-feasibility scan."""
+
+    from benchmarks.robotwin.scene_protocol import scene_protocol_name
 
     original_decorator = module.eval_function_decorator
 
@@ -589,6 +593,7 @@ def _install_manifest(module) -> None:
                 "benchmark": BENCHMARK,
                 "task": task_name,
                 "mode": args["task_config"],
+                "scene_protocol": scene_protocol_name(),
                 "entries": accepted,
             }
         )
@@ -607,6 +612,8 @@ def _install_eval(module) -> None:
         Path(os.environ["ROBOTWIN_EPISODE_MANIFEST"]),
         expected_manifest_hash=manifest_hash,
     )
+    from benchmarks.robotwin.scene_protocol import check_manifest_scene_protocol
+    check_manifest_scene_protocol(manifest)
     episode_start = int(os.environ["ROBOTWIN_EPISODE_START"])
     total_episodes = int(os.environ["ROBOTWIN_TOTAL_EPISODES"])
     count = int(os.environ["ROBOTWIN_EPISODE_COUNT"])

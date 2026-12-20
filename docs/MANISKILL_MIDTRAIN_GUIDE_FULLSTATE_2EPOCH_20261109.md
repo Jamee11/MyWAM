@@ -1,0 +1,68 @@
+# Midtrain56892 → 完整ManiSkill2epoch，Guide＋PatchWAM＋可恢复state
+
+时间：2026-11-09T11:57:09.198596+00:00。用户最新要求替换Clean-only分支，恢复midtrain最终权重初始化，完整ManiSkill训练数据2epoch，开启Guide/PatchWAM，每5000次参数更新同时保存权重和完整state，保留最近1份。
+
+## 方案与实际路径
+
+源：/home/mingfeihangroup/xiaoming/projects/OpenWAM/checkpoints/maniskill_midtrain56892/checkpoint_step_56892.safetensors（24862363126 bytes，含140个Sidecar张量；配套config/tokenizer/norm/contract已有）。新运行仅加载权重，fresh optimizer/scheduler/step0，不从Foundation或Clean分支加载，不重复WAM1K/2K延迟更新。
+
+数据：datasets/maniskill_train16k_rgb_only_20261107/manifest.ready.json，完整ManiSkill train16000条（Clean4000、其余域12000），不包含val/test。2671589窗口补齐2671616；global batch256=4×32×acc2，2epoch20872次optimizer updates/41744微步。GAS mean、绝对EEF、原norm、联合Action/Video/EA、Guide.5/mix.5/ramp1000及PatchWAM保持。
+
+## 保存和恢复的单位
+
+现有训练器不允许save_optimizer_steps与full-state同时开启，因此只配置save_steps10000微步，等价每5000次参数更新；不改核心训练器。周期文件为checkpoint_step_10000.safetensors与accel_state_step_10000，依次20000/30000/40000，对应5000/10000/15000/20000次更新。
+
+save_full_states_for_resume=true，keep_final_resume_state=true，keep_last_k_ckpts=1。完整state通过Accelerate/DeepSpeed保存模型与optimizer/scheduler等恢复所需内容，trainer_state.json在全rank保存结束后最后写入，记录global_step/opt_step/epoch；发现器跳过未完成state。新state保存成功后才按已有retention清理旧state。这里只调整新实验的保留数量，不删除其他实验。
+
+最终2epoch权重41744微步/20872更新；由于最终点不在固定5K更新周期上，最近完整state是40000微步/20000更新，恢复后还需872次更新。不会把最终safetensors本身说成完整state；脚本完成后复用manage_checkpoints保持1份最终权重及1份最近完整state，不擅自额外增加不在5K周期的state。实际首次完整保存/真实DeepSpeed重载仍待生产检查；不宣称跨重启增强随机数逐位完全一致。
+
+## 文件与恢复方式
+
+配置：configs/train_maniskill_midtrain_grounded_fullstate_2epochs.yaml。
+脚本：scripts/cluster/maniskill_midtrain_grounded_fullstate_2epochs_mhan0035.sbatch。
+目标代码：/home/mingfeihangroup/xiaoming/projects/OpenWAM/.experiments/maniskill_midtrain_grounded_fullstate_20261109（从已验证midtrain快照复制，仅新增配置/脚本）。
+目标证据：transfers/maniskill_midtrain_grounded_fullstate_20261109/READY.json、validation.log、submission.json。
+
+恢复时MANISKILL_RESUME_RUN设置为含config.yaml和accel_state_step_*的具体run目录，而非safetensors或state子目录；脚本传training.finetune_ckpt_path=null和training.resume_ckpt_path=该run，沿用原run输出、优化器和计数，不能再增加2epoch。继续使用相同四卡/数据/配置。示例（将RUN替换为实际目录）：
+
+```bash
+sbatch --export=ALL,OPENWAM_PROJECT=/home/mingfeihangroup/xiaoming/projects/OpenWAM,OPENWAM_CODE=/home/mingfeihangroup/xiaoming/projects/OpenWAM/.experiments/maniskill_midtrain_grounded_fullstate_20261109,OPENWAM_VENV=/home/mingfeihangroup/xiaoming/projects/OpenWAM/.venv,MANISKILL_RESUME_RUN=RUN /home/mingfeihangroup/xiaoming/projects/OpenWAM/.experiments/maniskill_midtrain_grounded_fullstate_20261109/scripts/cluster/maniskill_midtrain_grounded_fullstate_2epochs_mhan0035.sbatch
+```
+
+## 检查与未决
+
+本地Hydra配置/恢复参数覆盖、bash语法检查通过；目标会复验实际source大小/Sidecar header、完整16K数据与source norm SHA一致、Hydra merge、reader长度、Guide/PatchWAM、保存间隔/keep1，以及旧权重/完整state筛选与final非周期权重的retention小样例。目标quota检查约556.7G/1T，保持1份state降低稳定存储量，但写新state时会临时并存旧state，真实大小待首存验收。
+
+强增强可能改变颜色prompt语义、原midtrain使用旧GAS而本轮修正GAS的混杂、完整state写出与真实恢复未验均保留；不以配置通过代替GPU更新或闭环收益。新jobid/切换顺位与启动证据后续追加；只替换用户指定Clean1326656，其他作业不动。
+
+## 最新执行方式：按用户要求保留原四卡，原作业内修改第二阶段（2026-11-09T12:05:56.077400+00:00）
+
+**当前有效作业1326656，gnode06，GPU A100 IDX0-3，作业号/四卡分配不变，不重新排队。** Slurm作业显示名已改openwam-ms-mid-guide-state2ep，原StdOut/StdErr仍是slurm-openwam-ms-clean-guide5ep-1326656.out/.err。额外提交的1326694随后获得gnode15资源，但按用户指定仅保留原四卡作业，已撤销这个重复作业，未停止其他用户或原1320628。
+
+不尝试热改正在执行的Python对象，也不修改Slurm内部spool：利用原sbatch天然两阶段顺序，将原尚未启动的第二阶段配置入口覆盖为上述midtrain/full16K/2epoch/fullstate方案；当前Clean1K预热正常跑完，其权重完全不参与第二阶段初始化。最新实查79/1000更新，约剩3.4小时预热，加保存/重新加载后约3.5小时进入新正式训练。在此期间原四卡持续占用。
+
+原作业独立快照仍为.experiments/maniskill_foundation_clean_5epochs_20261109，修改范围仅此快照中的pending配置alias、新fullstate配置及train_maniskill_archive_patchwam.py薄包装；原入口源码及alias分别备份为train_maniskill_archive_patchwam_before_midtrain_fullstate.py与.yaml.before_midtrain_fullstate。主项目核心模型/训练器未修改。薄包装复用原main，rank0在最终权重保存后调用原manage_checkpoints(keep1)，保证最终非周期权重与最近完整state各只保留1份。当前预热进程已加载旧入口，因此本次修改只影响下一Python进程。
+
+**避免旧环境污染的验证**：用虚假的Clean warmup初始化路径、Clean manifest环境变量和旧Clean输出环境变量来compose原第二阶段alias，再实际merge midtrain配置、实例化原reader。确认最终明确使用midtrain56892权重、完整manifest.ready.json、16000条/2671616补齐窗口、Clean4000＋其他域12000、WAM delay0、2epoch、Guide/PatchWAM enabled、save_steps10000/save_optimizer_steps=null、完整state/结束保留state/keep1。实际backup入口导入与wrapper语法检查通过。初次CPU检查缺少scripts导入路径，自动回退alias与入口后修正CPU检查路径重试通过，未中断任何GPU进程。
+
+第二阶段独立输出：outputs/maniskill_sidecar/midtrain56892_grounded_fullstate_job1326656/runs。不能把旧Clean预热日志与本新实验的训练loss混合汇总。原sbatch的Stage2 echo仍显示其旧warmup路径，但实际wrapper会打印INPLACE_STAGE2，且真正生效的Hydra配置/加载日志明确midtrain/full16K；不要据旧echo误判来源。
+
+目标transfers/maniskill_midtrain_grounded_fullstate_20261109/inplace_switch.json及inplace_validation.log留证。CPU观察进程4100457/watch_handover.py，每60秒记录handover_status.json，不发信号/不改调度；第二阶段四rank首批参数更新且指标有限后写inplace_first_updates.json。当前只验收pending配置与保留allocation，尚未声称新midtrain正式训练已有GPU更新。
+
+### 2026-11-09T12:11:54.660832+00:00：按用户要求复核实际衔接入口与完整训练逻辑
+
+已用scontrol write batch_script提取当前1326656真正执行的Slurm脚本，确认两段串行srun、第一阶段1000权重存在/大小/config检查后才进入第二段，四卡allocation不释放。运行修改后的真实train_maniskill_archive_patchwam.py入口 --cfg job --resolve（CUDA_VISIBLE_DEVICES空，CPU预检），并故意提供错误Clean权重/manifest/output环境，解析完整实际入口输出，确认源midtrain56892、完整16K、独立新输出、joint、WAM/isolation delay0、num_epochs2/max_stepsnull/stopnull、Guide/PatchWAM、global256、EA共享梯度1/无head-only或gradient-gain、每10000微步=5000更新保存fullstate、keep1及结束保留state，全部断言通过。
+
+薄包装新增仅config-only调用时跳过训练结束retention，不影响正常训练；防止--cfg预检被当作训练完成清理。目标已有checkpointing回归22项全部通过（3.69s），涵盖原状态/归一化/恢复位置等既有行为；这不等价于本新大模型已完成真实state写出重载。最终preflight JSON确认1326656仍RUNNING/gnode06，new_stage_gpu_update_verified=false；监督继续等待真实四rank首更新。证据transfers/maniskill_midtrain_grounded_fullstate_20261109/final_preflight.json、actual_batch_script_1326656.sh、actual_entry_dryrun.stdout、checkpoint_tests.log。
+
+## 2026-11-12：用户要求回传所有现存权重用于评估
+
+目标outputs/1112-maniskill-2epoch-guide。实查当前run仅checkpoint_step_30000（15000optimizer更新）与accel_state_step_30000；此前20000/10000已被既有keep1轮换清理，outputs/transfers搜索无同run备份，不能恢复或以RoboTwin同名权重替代。为避免后续轮换影响，先在远端transfers/1112-maniskill-2epoch-guide/payload硬链接固定30k导出，不改训练retention。
+
+用户追加所有ckpt，另将同一job早期未使用的Foundation/Clean预热checkpoint_step_1000单独放unused_clean_warmup1k，自己的config/tokenizer/norm/metrics保持独立。该文件名使用optimizer单位（最后metrics micro2000/opt1000），当前run30k使用micro单位，inventory按实际metrics注明。主30k/tokenizer/norm/contract/config/四rank loss/Slurm日志/实际sbatch/源代码快照优先回传，再传未使用预热。日志是当前训练快照；不传任何optimizer/accelerator大state。源端SHA和安全张量header完整性已验证，SFTP部分文件续传、目标SHA一致后才发布正式文件名。是否完成必须查看目标transfer/status.json，不以此文档宣布完成；本轮未进行GPU评估或修改训练。
+
+2026-11-12T08:04:57Z回传完成：目标outputs/1112-maniskill-2epoch-guide全部32文件/约46.5GiB经源目标SHA256一致，包含主checkpoint_step_30000和单独unused_clean_warmup1k/checkpoint_step_1000，二者均24862363126bytes、safetensors header完整，无.partial。配置/Guide+PatchWAM/无额外warmup/midtrain初始化/4×32acc2及tokenizer/norm CPU读取检查通过。根SHA256SUMS与transfer清单已提供；没有optimizer/accelerator大状态、没有GPU评估、没有中断训练或删除源文件。原2万步因keep1已清除，无法提供；最终41744仍未完成，不把30k叫最终。证据transfer/status.json、verification_summary.json、asset_check.json与README_TRANSFER.md。
+
+2026-11-13：1326656已COMPLETED/0:0，最终41744（20872optimizer）存在24862363126bytes；独立40k权重已被原keep1清理，但accel_state_step_40000完整state保留，尚未导出40k。此次用户追问发现上轮只核对未启动补传，已通过既有SFTP-34 reget最终文件至本地.partial，约48MB/s。复用原SHA/header验证下载器在transfer/final41744补传最终4rank日志及40k小trainer_state元数据；进程3057891等待SFTP本次传完后自动取源清单、验证SHA及header后改正式名。仍未完成校验，不得把原transfer/status complete（仅30k+早期1k）当作最终完成。没有传回optimizer大state、没有更改远端训练/保留策略。
+
+2026-11-13耗时核对：sacct真实step1326656.1北京时间2026-11-09 23:27:57至11-13 04:52:17，77h24m20s，含模型加载及权重/state保存；模型DeepSpeed ready为11-09 23:32:12，最终权重mtime11-13 04:52:12。整个job81h09m38s，另含前置未采用其权重的Clean预热step0=3h45m17s，不能将总job时间全部计入本次midtrain56892起点的2epoch。COMPLETED，最终权重41744微步/20872参数更新。

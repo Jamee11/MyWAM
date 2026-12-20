@@ -1694,3 +1694,515 @@ heads于06:06:24完成100条件3000条2111成功70.3667%，Clean1351/1500=90.066
 ### 2026-10-30T01:49:43.382510+00:00：PatchWAM ramp100 step20000快速评测完成
 
 100条件各30条、3000条全部原生复验通过，2093成功69.77%，Clean84.20%/Randomized55.33%；32k原30条71.10%/89.00%/53.20%，新变化−1.33/−4.80/+2.13pp。官方69.04%/89.36%/48.72%。训练预算不同和确切语言未冻结，不单独归因增强；无视频、2模型/9sim、完整Sidecar/eager+cache/chunk32。详见docs/ROBOTWIN_PATCHWAM_RAMP100_20000_FINAL_20261030.md；后续分析Clean回撤/Randomized收益，未自动切其它权重。
+
+## 2026-11-02：Sidecar实现与训练/诊断完整留存
+
+详见[完整说明](OPENWAM_SIDECAR_IMPLEMENTATION_EXPERIMENTS_AND_DIAGNOSTICS_20261102.md)，快照2026-11-02T15:13:07.306011+00:00。含原始32k起全任务/子集结果、最近完整10epoch与XA/三阶段配置、最高完整速测C2R5epoch75.13%和最佳额外10epoch21480的74.83%精确配方、18组训练离线及19组配对闭环、AllReset/WriteOff/AllOff机制区别、后续计划与论文证据边界。机器数据outputs/analysis/sidecar_full_training_summary_20261102/snapshot.json，附训练表CSV和380行诊断矩阵。
+
+本次只读复核R10/R11/XA三组各100完成日志，前两组明确渲染错误0，XA的move_stapler_pad/Randomized1条件有OIDN标记（原13/30）待复测，历史72.60%保留为原始记录。无训练/模型/评估改动，不补造缺失结果；完整10条诊断尚未完成，所有阶段表分母明确。
+
+
+2026-11-02：新增[19组干预源码审计](ROBOTWIN_19ARM_IMPLEMENTATION_AUDIT_20261102.md)。真实21480三个Write beta均非零；All-Reset固定隐空间残差L2约0.07830/0.04243/0.05642（CPU FP32公式与MHA验证），非动作米数。确认每tap ReadRefine后Write前reset；EA head输出仍在reset前计算。Off/WOff路径不同，既有2fixture动作exact0；cache近似可与干预交互，最终闭环机制结论仍待完整配对/复核。未修改在跑实验。
+
+
+2026-11-03：两个评估均完成，详见[最终结果](ROBOTWIN_DIAGNOSTICS_AND_MANISKILL_FINAL_20261103.md)。RoboTwin19组3800有效条审计通过，Full77%、RelationReset81.5%、AllReset78.5%、SidecarOff77.5%，WriteOff80%与Off差5/200待同输入诊断；不作显著因果宣称。ManiSkill1600条1170成功73.125%，Clean73.625%/HardRandom72.625%，最弱place_sphere38.5%。
+
+
+2026-11-03：用户授权Refine-Off完整50任务双域各30条及XA move_stapler_pad/Randomized30条修复，已按原cache/eager/no-video/native协议启动25路4090仿真；详见[启动记录](ROBOTWIN_REFINEOFF21480_FULL50_30EP_20261103.md)。原Full模型复用2份/XA新增1份，渲染错误attempt重试不计分，旧XA13/30保留，修正汇总单独生成。尚无完整30条条件成绩，不把partial当最终结果。
+
+
+2026-11-03：用户授权PatchWAM ramp100最终42960完整50任务双域各30条速测，完整Sidecar，沿用cache/eager/no-video/native30配置，与Refine-Off收尾共存。后台已启动权重RAM拷贝/双端SHA阶段，计划首份GPU2/T5 GPU4，第二份仅复用已完成XA服务腾出的GPU0/T5 GPU3。详见ROBOTWIN_PATCHWAM_RAMP100_FINAL42960_30EP_20261103.md；当前尚不能把staging当真实仿真运行。
+
+
+2026-11-03研究决策：[Sidecar与DiT4DiT v1/v2/v3对照及下一步](SIDECAR_NEXT_STEPS_DIT4DIT_V1_V2_V3_EVIDENCE_20261103.md)。已重算原始六任务summary：v1 Full80K234/300、Plan-only80K286/300、v2 Full299/300/no-plan292/300；v3对应同问题解决证据不足。Refine-Off98条件比同subsetFull+0.95pp，原10任务扩30条后+1pp，并非诊断+4pp稳定延续。主张保留已运行Grounding-guided Read，最多提案单因素Refine-Off短续训（未改core/未开训）；不重复实现已有结构、不承诺固定收益。新最终42960一份split/16路真实启动，配置查明2K冻结计入总10epoch，与1030额外10epoch预算不同。
+
+
+2026-11-03T08:52:51.465494+00:00：已按用户要求安排Refine-Off完整结束后自动追加1–2份PatchWAM最终42960模型，现有1份之外目标总3份，复用T5分卡。新增服务ready后控制器接管已有仿真（不重置在跑episode），动态最多40独立会话；若仅1份成功则28。CPU退出状态/端口覆盖检查通过，实际扩容仍待Refine收尾。详见ROBOTWIN_PATCHWAM_RAMP100_FINAL42960_30EP_20261103.md。
+
+
+2026-11-03T09:34:09.734681+00:00：Refine-Off完整速测2271/3000=75.70%，Clean89.40%、Randomized62%，比旧Full74.83%高0.87pp；final_native_render_audit_20261103.json复核101条件通过（含XA30）。新PatchWAM最终42960已扩3模型/40会话，当前27sim，14条件322/420=76.67%；早期子集不可与整套排名。扩容controller failed重试变量遗漏已修复，两条无效attempt重新排队，正常在跑sim无重置。
+
+
+2026-11-03T14:06:42.837751+00:00：用户授权新PatchWAM42960补70条至每条件100。已创建独立队列并在4090启动16路初始化中，复用三模型/40会话；保留原native30，按末accepted seed+1继续官方专家筛70，合并要求100unique。根据旧队列仅8未完成/first-free端口顺序，补测使用后缀排除旧live端口，原30正常收尾不停止。端口隔离/seed唯一/原adapter覆盖CPU检查通过，实际首条70结果尚待；分段语言RNG/pool cap不等价单次native100已明确。详见ROBOTWIN_PATCHWAM_FINAL42960_SUPPLEMENT70_20261103.md。
+
+
+2026-11-03T14:28:17.719593+00:00：[原21480补68条件与当前42960比较](ROBOTWIN_FULL21480_68_VS_PATCH42960_20261103.md)。68条件原30率82.99→100条83.15%；替换回原全套100条件等权混合估计74.83→74.94%，+0.11pp（尚非全套100条）。当前共同66条件新42960/30条83.89%，旧21480/30条84.55%，差-0.66pp；旧同66/100条84.82%，不能混预算作强结论。
+
+
+2026-11-03 17:43 UTC：PatchWAM ramp100最终42960完整速测2286/3000=76.20%，C87.87/R64.53；比原Full74.83%高1.37pp（Clean-0.80/Rand+3.53），比Refine-Off75.70%高0.50pp。100条件native/log复核通过。补70完成14条件/980新增条，合并100条14条件83.64%（同subset原30为85.48%），25sim活动。部分subset不得当全套成绩。
+
+
+2026-11-04：新增[19组诊断与近期5组完整速测/baseline汇总](ROBOTWIN_DIAG19_RECENT_RAPID_BASELINE_SUMMARY_20261104.md)，原始snapshot/3张CSV在outputs/analysis/sidecar19_and_recent_rapid_summary_20261104。官方Issue46在线复核89.36/48.72/69.04；新42960全套76.20%，Refine-Off75.70%，XA渲染修正72.53%。本地无Sidecar baseline只10任务67.70%，同任务原Full/新42960均72.83%、Refine-Off71.67%；不混任务覆盖/条数/训练预算作结构因果。新42960补100完成71条件77.70%对同subset30条77.70%基本持平，非全套最终。
+
+
+2026-11-04T02:22:18.706205+00:00：按用户澄清新增[仅完整50任务速测与100条汇总](ROBOTWIN_COMPLETE50_RAPID_AND_100EP_SUMMARY_20261104.md)，排除19组诊断、10任务baseline与68/71条件补测部分结果。近期5组速测+FB32k30条参考，已完成100条含Original Sidecar32k66.48%、FB32k70.19%、官方69.04%。同FB32k SHA的30→100从71.10→70.19，−0.91pp；不将阶段补测当全套。
+
+
+2026-11-04T04:12:48.588619+00:00：用户授权恢复原Full21480剩32Randomized条件×70（2240新增条）。已核对原68完整条件和136日志无渲染标记、32前30seed与原速测一致，独立新根full21480_remaining32_supp70_20261104，旧数据/partial不覆盖。首份split主GPU1/T5 GPU4正在加载，旧Full canonical通过后启动；当新42960完整100条结束后自动追加第二份3/6，原32调度动态端口扩容。详见ROBOTWIN_ORIGINAL21480_REMAINING32_RECOVERY_20261104.md；当前未声称真实仿真已启动。
+
+
+2026-11-04T04:14:19.304917+00:00：原Full21480剩32×70恢复实际启动：1/4 split通过原canonical动作验证，远端9路仿真已派发，无controller异常，继续自动补位；当前42960同时14路，未停止。最终报告将用旧68+新32完整100条件/10000条，第二份模型待42960完整审计完成后接续。
+
+2026-11-04：新增[Piper21952独立标准评测框架](ROBOTWIN_PIPER21952_EVAL_FRAMEWORK_20261104.md)。从真实归档manifest选择35任务；双Piper间距.6、20D实际EEF/80D mask与checkpoint统计契约核对通过，原生专家筛seed/RT/成功/预算不改，默认无视频，复用现有cache/eager/chunk加速。修复archive手工三视图与部署默认single-view不匹配，仅在Piper专用配置显式multiview/layout；两真实首帧与训练reader逐像素一致，8项CPU回归及35×2×30 plan通过。GPU2/T53固定输入有限32×20/重复动作一致；GPU5原生click_bell Clean1/1(40步)、Randomized1/1(34步)，原生/渲染/分母/无视频审计通过。Aloha默认SHA未变；模型两会话保留，未启动35任务全量，2/2不外推总体SR。历史mplib采集与当前official curobo差异仍保留。
+
+2026-11-04追加：Piper首轮GPU服务发现saved config缺multiview字段导致错误single-view，0有效闭环条，已排除并停止该Piper试验。专用deploy显式multiview=true/reader同款三视图layout；两真实episode的实际ObsPreprocessor对PreparedSimDataset首帧像素maxabs0，证据multiview_canvas_check.json及专用手册。没有修改共享server/模型/Aloha；正确multiview小试重新加载中，尚未形成Piper成功率。
+
+
+2026-11-04T08:26:59.726141+00:00：保存[Aloha补70速度诊断](ROBOTWIN_ALOHA_SUPPLEMENT_SLOWDOWN_AUDIT_20261104.md)。五样本动作执行占约72–80%，RPC约5–8%；Patch累计失败尝试内已记录4108条、Full535条未计分，重复重跑是实质损耗；有68/70遇OIDN OOM整组重跑实证。当前全部未完条件均已启动。只读审计，不改协议或正在运行的任务；失败根因/episode级严格恢复仍未解决。
+
+
+2026-11-04T09:01:19.408176+00:00：Aloha按episode恢复已上线，真实Original21480 place_a2b_left保留68、只补2，native70=36/70、exit0/原始分母/100唯一seed/源前缀SHA独立通过；新journal仅2条。四次接管避免约101条额外重复，其他正常在跑任务/已完成结果不改。新增日志保存指令与Python RNG；历史legacy边界保持，不宣称旧语言逐字连续。详见ROBOTWIN_ALOHA_EPISODE_RESUME_20261104.md和outputs/analysis/aloha_episode_resume_20261104/live_recovery_acceptance.json。
+
+
+2026-11-04T09:40:47.026106+00:00：用户授权Patch42960完整100验收后接Piper21952全35任务×双域×100=7000。已挂queue_piper_after_patch100，计划2份L20模型/32独立会话、4090目标24路按8192MiB余量启动，不提前停Aloha；取消未执行的Full第二副本等待项但保留其现有评估。Piper显式三视图/无视频/官方协议，新增可选100条episode恢复与RNG记录，默认70恢复不变。当前仍等待Patch，不宣称新评测已开始；部署与完整7000结果待实际验证。见ROBOTWIN_PIPER21952_FULL100_AFTER_PATCH_20261104.md。
+
+
+### 2026-11-04T09:43:12.121061+00:00：单臂ManiSkill20872真机HTTP临时分卡部署验收
+
+按用户最终要求GPU6加载主体、GPU2加载T5，5901服务PID4157435保持运行；原模型/训练/接口和token保持，新增可选容量放置。真实archive push_cube/pick_cube/push重复三请求均32×10有限、重复maxabs0、原始输入输出记录核对通过，首次8.183s、后两次1.144/1.075s；25旧回归通过。结论仅为本次服务推理/记录可用，不是任务SR/硬件运动/稳态峰值。下一步沿用现场已验证client进行观测与预测核对。完整设置、分析、证据与重启命令见[MANISKILL20872_REAL_ROBOT_GPU26_DEPLOYMENT_20261104.md](MANISKILL20872_REAL_ROBOT_GPU26_DEPLOYMENT_20261104.md)。
+
+
+2026-11-04T12:35:40.446865+00:00：两组Aloha各100条件/10000条已完整完成并独立审计通过：Patch42960 Clean88.02/Randomized64.02/综合76.02%，Original21480 Clean88.78/Randomized61.86/综合75.32%。相对各自30条速测为-0.18pp与+0.4867pp；Patch相对Full综合+0.70pp。Piper于10:40 UTC自动接续，两模型/23路仿真实际活跃；当前7/70条件700条完整验收，663成功=94.7143%，仅早期子集不可当35任务最终成功率。在跑批次另约1189条未最终验收。记录见piper21952_full100_after_patch_20261104/progress_snapshot_latest.json。
+
+
+2026-11-04T12:49:19.503270+00:00：20872真机/仿真固定输入诊断完成，原服务保持。15次HTTP不执行机器人；同指令同EEF只换图像，32步位置RMS差23.69/25.70mm、末步35.98/41.56mm；训练同episode六窗口多数位置RMSE2.67–3.91mm，抓取附近80帧16.88mm/夹爪MAE.220，不能泛化为全训练拟合或SR。real0前下探已在预测中，重复一致；语言/视觉均有作用。视觉空间域差与抽样初始EEF偏离为候选，实际TCP/坐标/执行时序及command_estimate问题未解决，未更改模型/训练/client。详情docs/MANISKILL20872_REAL_VS_SIM_ACTION_DIAGNOSIS_20261104.md。
+
+
+### 2026-11-04T13:32:51.597577+00:00：单臂action统一排查与闭环前缀诊断
+
+用户要求将全部候选问题集中记录。新增docs/MANISKILL_REAL_ROBOT_ISSUE_CHECKLIST_20261104.md共20项，每项含优先级、证据程度、验证方法和未决状态；参考RobotWorkspace只读，未改现场或共享模型/训练/部署代码。全量16000轨迹/2687589状态确认real0超出place_sphere全部训练轨迹x/z范围且偏离初态；与全部训练初始朝向最近70.56°，但未归一化越界。真实训练复位EEF/四元数已保留，必须先确认真实base/TCP再使用。
+
+同一训练scene的原生专家200步成功，front初始像素MAE0；当前HTTP模型按20Hz虚拟控制、300步预算，prefix1/4/8未抓住，16在228步、32在220步成功。单scene、训练集、仿真等待HTTP时暂停，不能外推真机或全任务SR。说明不能只归因sim-to-real环境差异，短前缀与模型闭环阶段推进也是直接候选。参考时序每点1s+sleep1.2s、夹爪后发；参考FK/IK可能混用arm-base和mobile-base（.2127,-.0021,.7766m偏移），现场版本未核验；IK失败回退/姿态误差漏检等仍未解决。TCP变换代数及203帧同q FK初检通过（约2mm位置差），不代表真实标定通过。详情docs/MANISKILL20872_POSE_CHUNK_ACTION_AUDIT_20261104.md和专用输出experiment_audit.json。原服务PID4157435仍ready，GPU5仿真已退出，无真机动作。
+
+
+2026-11-04T14:35:17.659031+00:00：干净客户端离线验证：6新控制测试+7旧HTTP回归通过，参考FR3 URDF复位数值IK误差约1.96e-7m/5.65e-8rad。测试覆盖非identity底盘根帧、完整32点时间/夹爪事件、IK失败无部分发送、纯旋转误差、速度重定时/hold。限定软件与参考URDF，未驱动机器人；下一步将单文件复制到现场原Infer旁验证真实TF/TCP/控制器，见docs/MANISKILL_CLEAN_CLIENT_20261104.md。
+
+
+2026-11-04T15:22:06.575759+00:00：用户最新0.1s/action真实严重抖动/绿色任务抓空。分析本地红/绿记录：绿组20chunk方向反转中位20次、路径92.67mm/净7.44mm，闭合/抬升预测存在；终点2–5mm不证明中途平滑。确认当前client仅positions、平均限速未保证速度连续，新增R21–R24；没有修改客户端/server。GPU5原生单训练scene七组视频：专家200步、正确模型20Hz220步/10Hz439步、错色438步、二值445步、命令估计445步、慢爪代理470步均成功；全部按20Hz物理采样，0.1s按笛卡尔目标保持两步，不是ROS effort/JTC复现。模型实际TCP二阶差分中位1.008mm vs专家.136mm，固有粗糙度存在。仅该scene，不外推SR；真实球3D/TCP/连续关节反馈仍缺，不能唯一归因外参/控制器。视频帧/SHA/日志/模型身份验收见outputs/analysis/maniskill20872_jitter_20261104/final_audit.json及docs/MANISKILL20872_JITTER_AND_VIDEO_DIAGNOSIS_20261104.md，仿真均已退出，模型服务仍ready。
+
+
+## 2026-11-05T05:03:22+00:00：ReLAC论文叙事与已有结果冻结（只读分析，无新模型实验）
+
+用户要求研究现有实现/数据/经验并按指定CVPR2027模板写首版论文。新增 `docs/RELAC_PAPER_STORY_AND_EVIDENCE_20261105_CN.md` 和 `papers/relac_cvpr2027/`，包含正文/补充材料、实际结果矢量图、图表设计、逐条件CSV与来源SHA。原模板12文件完整保留，活动cvpr.sty/BST逐字节一致。
+
+直接重算：旧Full21480全100条件10000条7532成功=75.32%（Clean88.78/Random61.86）；最终appearance+ramp42960为7602/10000=76.02%（88.02/64.02）。ManiSkill四worker1600唯一ID重算1170成功=73.125%（589/800 Clean、581/800 HardRandom），与summary各任务一致。旧68/71条件阶段高分不再代表全套。
+
+最终42960 Refine-Off的100个最终有效attempt已独立检查run exit0、原生30条分母/成功率、seed唯一及渲染错误日志，2264/3000=75.4667%（Clean88.6667/Random62.2667）；相对同权重Full30的76.20%，综合-.7333pp、Random-2.2667pp。旧21480 Refine-Off则+.8667pp，不能普遍主张关Refine改善。该文件审计不补回历史语言/RNG严格配对；小差值无多训练seed显著性保证。
+
+当前Summary无显式progress，Plan仅8/16/32的moving+局部单位方向；Grounding角色为每臂Object/Goal。Guided Read已实现但没有本次冻结的闭环分数，不能归属76.02%。最新抖动/精度记录、legacy midtrain缺失槽增强、achieved/commanded差别及near-plane问题均保留边界。未修改模型/训练/数据/部署、未启停作业或操作硬件。
+
+下一步：完成相同增强/预算的Vanilla、同容量无EA、EA-only和guided对照；独立manifest确认，再做目标真机0/5/10/20示范成对评估。真实任务SR/Piper完整套/显式progress等未取得证据处保留TBD。详细分析与源路径以上述新文档及 `evidence/results_snapshot.json` 为准。
+
+
+### 2026-11-05T05:22:17.998328+00:00：ManiSkill20872去噪/数值精度/训练阶段抖动归因完成
+
+同原录像场景、同7原观测/5真机快照、八任务96 train+48 test窗口，10/20/30步×BF16/FP32动作累积936配对及52局部探针完成；16k/20k/20872同48窗口×10/20步288比较完成。16000条/2671589训练动作全部扫描，144训练/部署拼图/状态/提示词/帧与mask契约一致。原始同批GT粗糙度均值train.3104/test.3035mm；预测10/20/30步train5.7004/4.2764/4.7949、test5.7929/4.2192/4.7754mm。20步高频改善约25/27%，整体位置RMSE变化区间跨1，30未再改善。
+
+确认全局stats+BF16绝对action的x/z格点2.707/2.919mm；末步FP32在此前状态/网络预测完全相同时使8 train探针粗糙度均值6.1046→4.4906mm，同scene实际TCP1.1221→.8985mm且成功。纯专家量化对照.5069→.7006mm，两组成功，证明精度因素但不宣称根治。训练16000→20872时默认10步train定位10.3543→7.2091mm、test17.6180→16.4574mm；粗糙度6.1782→5.8076、5.9265→5.9261mm，区间均跨1。20步训练推进有6.4/10.2%粗糙度收益；不能称继续训练无效，也未证明额外epoch可根治。25个闭合变化窗口中位误差1action、部分3–8步；RoboTwin已有静止右臂预测也有回摆，成功不等于无噪声。
+
+final_audit全14项通过、11视频完整、原12基线/最终96动作逐元素复现。原5901服务PID118631/GPU6+2/10步BF16已恢复、token文件和原落盘逻辑保持，恢复2输入逐元素一致；未改共享模型/训练/server源码、未训练新epoch/未执行真机。下一步独立可选末步精度+连续轨迹验收，再明确恢复点/LR做+1epoch受控对照；抓空仍需物体3D/TCP及中途反馈。完整报告[MANISKILL20872_DENOISE_TRAINING_JITTER_DIAGNOSIS_20261105.md](MANISKILL20872_DENOISE_TRAINING_JITTER_DIAGNOSIS_20261105.md)，证据outputs/analysis/maniskill20872_denoise_precision_20261105/。
+
+
+### 2026-11-05 Piper21952评估按用户要求结束
+
+67/70完整条件6700条，Clean87.3824%、Randomized86.7879%、综合87.0896%。stack_bowls_three两域专家规划筛seed过慢（Clean8/10、Randomized45/63），put_bottles_dustbin Randomized初始化066_vinegar不稳定（0条）；三个缺失条件不补零、部分73条不混入完整平均。专用调度、两仿真及两模型已停止，日志和36段可解码录像保留，Sidecar-Off继续。停止快照及原因见docs/ROBOTWIN_PIPER21952_FULL100_AFTER_PATCH_20261104.md用户结束章节。后续不再自动补测。
+
+
+### 2026-11-05T08:37:54.748489+00:00：Piper21952/Aloha42960训练输入动作诊断完成
+
+按用户要求对齐ManiSkill指标，各10条实际训练轨迹、每轨迹8窗口、10/20/30步、seed42/BF16/Full/cache关闭，共480次32×20生成、960臂窗口。Piper读archive，Aloha回到实际Clean-50 EARSIGLite reader；160输入状态/指令/标签与三模式一致检查通过，62视频验收。原Piper4失败case目录无逐步action/状态轨迹，新视频明确离线专家图像+预测/GT曲线、8窗口拼接，不是闭环rollout或新SR。
+
+全物理臂均值：Piper10/20/30位置误差8.569/8.374/8.524mm、高频误差1.761/1.490/1.542mm；Aloha4.257/4.235/4.376mm与1.090/.856/.957mm。ManiSkill对应HF1.890/1.403/1.548mm。三者20步更平稳、30未再改善。近静止GT窗口Piper60/Aloha68个，20步目标粗糙度3.565/2.256mm，RoboTwin同样有残余回摆；反转次数不可单独排序，Aloha幅度小但反转更多。训练源/归一化/任务与budget不同，不把差异唯一归因epoch；阶段optimizer更新10436/10976/21480，不是epoch1/2/10倍计算。
+
+仅outputs/analysis独立脚本和文档，原模型/训练/数据/server未改，5901不操作。GPU1余量变化后仅退出自有CPU预加载，Piper/Aloha顺序复用GPU3/4，最终两模型正常退出；其他作业保持。旧失败归因仍需带观测/action/执行反馈重跑；ManiSkill追加epoch收益需受控续训。完整报告docs/ROBOTWIN_TWO_CHECKPOINT_ACTION_JITTER_20261105.md，全部数据outputs/analysis/robotwin_two_ckpt_jitter_20261105/。
+
+
+### 2026-11-05T09:38:28.114546+00:00：官方发布Alpha10740完整动作/接口诊断完成
+
+用户指定assets/OpenWAM-Alpha-Sim-RoboTwin-Clean2Random，实际文件checkpoint_step_10740.safetensors，SHA2cab63b550ff45a52fbde4adc40ee2bdb7d4bafe5fa0dd6879e41e22ca2ff95f与发布验收一致。原版joint_self_attn、无Sidecar，复用上轮Aloha同10轨迹/80窗口、BF16/seed42/CFG1/cache/compile关闭、32点、10/20/30步。因2026-10-16已记载官方默认xyzw数组解释与本地wxyz重排区别，分别保留两种接口：共480生成、960臂窗口、66视频完整验收，160输入合同/同源图像与XYZ/夹爪/文本一致检查通过。
+
+原版配套数组解释下10/20/30位置误差5.963/5.812/5.906mm、旋转.866/.844/.857度、高频1.136/.838/.921mm；20步更平稳、30未再改善。同Aloha20步4.235mm/.523度/.856mm高频比较，官方拟合稍差、高频同量级；不能纯归因模块或epoch。官方68近静止GT臂窗口20步粗糙度2.101mm、HF.689mm，说明原版也有残余回摆。
+
+直接套本地物理重排的官方探针20步为26.744mm/29.545度，不能当默认官方成绩；此对照定位的是检查点与接口配套差异，不是证明官方训练错，也不是本地三套训练错。本地Aloha Lite重排、Piper离线准备6D、Mani独立pose转换当前均未发现该顺序混用。min/max完全一致也不证明旋转编码一致（旋转stats固定±1）。官方实际原训练数据逐条来源仍未提供，不将兼容性结果冒充原生成功率/真实TCP验收。
+
+新脚本仅outputs/analysis/official_alpha_jitter_20261105；原默认部署/训练/数据不改，GPU3/4顺序复用，两个自有临时worker均已退出，其他作业不动。主结果summary_legacy.json；summary.json明确为物理重排探针；final_audit通过。完整报告docs/OFFICIAL_ALPHA10740_ACTION_JITTER_20261105.md与VIDEO_INDEX_ALL.md。后续本地方案保持已核验的配套链路，训练充分性仍需受控续训，执行/near-plane/实际接触问题继续未决。
+
+
+### 2026-11-05T14:26:43.743978+00:00：Piper21952真机服务5901已完成（GPU4单卡）
+
+用户明确先实际单卡尝试，失败才分卡。GPU4首次因另一临时16.25GiB进程占用OOM；临时进程退出后单卡权重加载成功，但本次staged验收误读压缩H5图片导致退出，已留证。最终正式Flask适配器直接启动PID213374，独立HTTP验收按训练decode_rgb解码，4次真实归档观测全部通过，32×20有限、同输入重复逐元素一致，原图/JSON/NPY与网络返回一致，11个分析记录文件完整；已有6项接口回归通过。GPU4验收后进程24536MiB约23.96GiB，非allocator峰值；热身后约1.0–1.25s。原API token不变，5901旧ManiSkill已停止替换，其他作业不动。
+
+部署适配器仅增强逐请求原图/模型拼图/状态/归一化80维状态/任务文本/完整32行action/时间戳/record_id及失败记录，并提供可选min-free-gib（此次0、旧默认35），不改模型、10步BF16/CFG1、训练、数据或客户端动作协议。单卡能否部署以实际结果判断，不因过大经验门槛自动分卡。未进行机器人运动，不能将预测chunk当实际执行日志；TCP/相机外参/实测夹爪/时间轴和模型高频误差仍待现场对照。下一步真实双臂客户端用5901和原token采集执行反馈，与record_id配对。报告docs/PIPER21952_REAL_ROBOT_GPU4_DEPLOYMENT_20261105.md；证据outputs/real_robot/piper21952_flask/acceptance.json、memory_after_acceptance.json、inference_records/。
+
+
+### 2026-11-05T15:51:14.814129+00:00：Piper真机已失能，坐标与低速动作离线诊断完成
+
+用户现场授权固定动作及双臂低速复位，已实际完成；随后用户明确离场要求失能，左右六轴enable均false，未断电/急停，后续仅离线。失能后Z回落约4cm，不能沿用零位状态。原ROS mode0/auto_enablefalse仅反馈，无活跃模型控制循环；未来失能仍须当次确认。
+
+确认原identity工具配置与训练SAPIEN joint6框架差Ry(-90°)。109帧实证固定关系，扩至10任务320姿态：原朝向误差约90°；零位固定平移/固定工具几何不能全轨迹对齐，最大约20mm。新增无硬件依赖kinematic_frames.py，经实测关节→simFK→训练EEF，位置最大.000377mm/旋转.000061°，160个3°局部GT IK中135通过（非SR）。2589真实反馈FK位置均值.0735/max.617mm，动态CAN不同步保留。模型/训练/原Kai0/原client主程序未改，新模块未接入模型实际执行，错误输入的2轮现场推理未下发。
+
+真机/仿真限位不同，部分训练姿态J6>120°不能直接复制；本条place_container_plate在限位范围但J5接近上限。零位腕部J4/J6平行、近奇异，离线模型小EEF目标也可对应46°/72°关节变化，必须同时门控EEF和关节增量。宽范围IK只分析、不执行；当前严格残差和单初值非全局可达性证明。明天需接入专用1%低速后端、复位后新图只推理、首1–2目标有界检查，不能沿用原100% PosCmd驱动或直接整32行执行。报告docs/PIPER21952_REAL_ROBOT_FRAME_AND_MOTION_AUDIT_20261105.md，证据outputs/real_robot/piper21952_place_container_plate_20261105/。
+
+
+### 2026-11-06 PatchWAM42960 Full20去噪完整速测
+
+50任务双域各30条3000条完成及独立原生日志审计通过：Clean88.1333%、Randomized64.0667%、综合76.10%；同权重Full10为87.8667/64.5333/76.20%，20步净少3成功、综合-0.10pp，无支持提高去噪步数改善SR的证据。固定输入纯生成约1.7倍耗时，当前优先10步。端口恢复后全套约7h39m，约392条/h；初始端口失败空转不隐去。详见ROBOTWIN_PATCHWAM42960_FULL_DENOISE20_30EP_20261105.md。All-Token-Reset未启动。
+
+
+### 2026-11-06 最佳PatchWAM42960 All-Token-Reset启动
+
+用户授权完整50任务双域各30，10步/cache .99/max3/Eager/无视频保持。复用19组诊断的read_refine后全部15token置零，Write保留；部署两fixture48个tap调用实证零token但Write hidden残差RMS0.002029–0.002899，非动作单位，不等价Sidecar-Off。实际跨机wire及32端口检查通过，21路4090仿真初始化，完整结果待。详见ROBOTWIN_PATCHWAM42960_ALLTOKENSRESET_30EP_20261106.md。
+
+
+### 2026-11-06T03:51:57.828793+00:00：Piper平滑客户端离线完成，等待新运动授权
+
+用户已明确停止移动，下一次移动先请求确认；当前无运动控制进程，双臂保持使能，不自动失能/断电/急停。已参考指定Kai0 smoothing脚本及真机文档30Hz控制/2Hz推理/50步/100%SDK。新增独立smooth客户端与无硬件轨迹模块，模型IO保持：10组EEF20位级一致、2组同图/状态/prompt的32×20输出位级一致。原模型/训练/server/normalizer/图像与提示词不改。
+
+修正旧bounded逐帧截断带来43.27mm均值/130.73mm最大跟随误差的问题：完整32点提前IK规划，后台网络/IK与30Hz控制分开，模式只设置一次，关节Gaussian/五次边界过渡、速度加速度jerk重定时；实际跟随落后时共同暂停手臂/夹爪时钟而非推进掉后续点。14CPU回归和10真实保存chunk完整离线回放通过，真机--help/--replay通过且hardware_connected=false。默认控制30Hz、动作时间轴名义10Hz、SDK20%、关节25°/s/100°/s²/2000°/s³、线速.10m/s；这些是待现场验证配置，不是已测正常速度。保留原预测，执行规划目标误差默认<=3mm/2°，可收紧；这不是修改模型输入/原始输出。完整chunk模式不保证2Hz换块，latency裁剪不照搬24。
+
+尚未跑新版真机；禁止在用户确认前运行--execute、使能/复位/运动。实际电机跟随、碰撞/接触/抓取及平滑效果仍待单chunk验证，不把离线规划10/10当SR。源文件、参数、命令、证据见docs/PIPER21952_REAL_ROBOT_SMOOTH_CLIENT_20261106.md与outputs/real_robot/piper21952_smooth_client_20261106/。
+
+
+### 2026-11-06T04:05:19.014878+00:00：首次平滑版现场尝试中止及规划进程隔离修复
+
+用户授权新版执行一个完整chunk。实际 smooth_live_01 在等待规划时 CAN 反馈超过0.3秒，54次控制更新的轨迹phase均为0：发送了当前关节保持目标及一次模式设置，尚未开始模型轨迹，不能算chunk执行完成。错误后退出，无自动复位/失能/断电/急停，两臂保持使能，前后关节读数未变化。保留原始视频、模型原始输入输出、轨迹和逐tick反馈。
+
+只读同机负载对照复现同进程IK线程阻塞SDK反馈接收：线程规划0.758秒、最大反馈年龄0.697秒；独立spawn进程规划0.539秒、最大年龄0.128秒。因此只把CPU密集IK移到独立进程，网络/图像仍在后台线程；不放宽0.3秒新鲜度检查，不改模型输入输出、权重、归一化、图像处理、prompt或去噪参数。新增 --shadow 在模式握手之前返回，仅相机/实测CAN/模型/规划，可审计完整链路。
+
+修复后的真机只读联调 smooth_shadow_process_02 把全部SDK运动/夹爪/使能/失能API替换为抛异常函数，完成73次观测，29.373Hz，最大反馈年龄0.193832秒，完整32点规划时长7.76754秒，motor_commands_sent=false。15项CPU回归通过；本机与真机三源文件SHA一致。首次shadow stdin测试因spawn无法加载<stdin>而失败，改实际文件main guard后通过；失败记录保留。此为控制与规划并行链路验收，不是实际运动平滑/抓取验收。
+
+证据：outputs/real_robot/piper21952_smooth_client_20261106/smooth_live_01/（events.jsonl、front.mp4、feedback_load_probe.json）及smooth_shadow_process_02/；tests_process_shadow_final.log。源文件agilex_inference_openwam_smooth.py SHA256=00ece2c96a15cdc9b79aee645751337fa5995f51892d74d9a544c28fe2e87a97。
+
+当前无运动控制进程；已明确告知用户不会自动重跑，下一次运动仍须新确认。下一步只请求修正版单chunk实际验证，保持30Hz/SDK20%/完整32点与反馈门控；不得声称实际运动稳定、任务完成，失能仍须单独确认。
+
+补充验证：--shadow新增后使用项目 .venv/bin/python 再跑15项CPU测试，15 passed in 16.79s，正式结果为 tests_process_shadow_final_venv.log。系统默认Python缺scipy导致收集失败的 tests_process_shadow_final.log 保留，不作为通过证据；未安装或改动任何环境。
+
+
+### 2026-11-06T04:12:40.774132+00:00：单chunk实机通过、10chunk中止与反馈快照修正
+
+用户先授权1chunk，后授权10chunk，最后要求只检查并解决反馈差异。smooth_live_process_02 实际完成完整32行，控制326tick/30.007Hz，总10.869秒，轨迹7.377秒。相对上一条平滑指令的实测关节lag均值0.639°/max2.298°，末端lag均值3.508mm/max12.198mm；不是对原始模型目标的误差。最大CAN年龄0.21472秒，控制器正常、末尾两臂停止并保持使能。用户观察动作较合理，不等同任务成功或无抖动验收。front.mp4以15fps编码了约30fps实录，物理时间以video_timestamps.jsonl为准。
+
+随后 smooth_live_process_03_10chunks 实际完成1chunk，在第2chunk phase=3.666328秒时因实测pose与真实URDF FK差异门限退出，不能报完成10chunk。529tick/30.002Hz，最大CAN年龄0.294267秒；最后有效记录的FK最大误差1.845765mm/1.695600°，触发失败那一帧旧版未记录，不能确定其具体误差/丢包原因。停稳后左/右FK位置误差0.078827/0.074882mm、角度0.003233/0.003607°。after_state.json确认两臂全部使能、motion_status=0、err_code=0。视频记录启动较晚，仅75帧，不能当完整10chunk视频。无自动重跑、复位、使能/失能、急停或断电。
+
+SDK源码审计确认GetArmJointMsgs/GetArmEndPoseMsgs等直接返回可变缓存引用，各六维数据由3个独立CAN包逐部分更新，共用时间戳只代表最后收到的部分，不保证六维同时或关节/pose同时。SDK源码SHA256 ee63f0fa68286f7d0970ac9b53828c407f135ee68624064404fc419b0acede92。故现有日志支持异步/拼包是可疑因素，但尚无失败帧证据，不把它当已证明唯一原因。
+
+按用户要求只改控制采样：新增feedback_snapshot.py，使用安装SDK已有逐消息锁复制缓存，返回脱离缓存的不可变数值；不修改SDK/Kai0/驱动。FK不一致时在最多min(25ms,一个控制周期)内等待新反馈重采样，等待期间不下发新目标、不推进轨迹；不外推、不用命令代替实测、不用旧样本代替当前状态。原2mm/2°门限和0.3s新鲜度不放宽；陈旧/故障/失能仍立即失败，持续不一致仍终止。每个拒绝样本保存feedback_rejected及原始值/时间戳/误差。SDK各包本身仍可能混合，当前为检测+短暂重采样，不声称实现硬件同步或逐包时间对齐。与现场SDK私有缓存锁适配，只对已审计版本验收，未来SDK升级须重新核验。
+
+模型/权重/归一化/prompt/图像/EEF20编码/原始32×20输出不改；实测关节→simFK的定义不改，仅确保传入的是一致且不可变的实测样本。19CPU回归通过（tests_feedback_snapshot.log），覆盖快照不被缓存更新污染、混合帧重采样、不掩盖持续错误/陈旧反馈和原完整chunk控制。真机全控制API禁用的smooth_shadow_snapshot_04通过79观测/29.532832Hz/max反馈年龄0.176014秒，motor_commands_sent=false；当前静止未触发不一致，不能据此宣称已验证动态恢复。真机和本机源SHA相同：smooth客户端67620179274d6ab9a490812438191f9036077b3d0ca20f79e7e54852933999bf，采样模块d43497c9d03a09c60cafeb18300c1d0a3014e63adcd6d9f3cfefedd3a68eac73。旧客户端备份保留在10chunk记录目录client_before_feedback_snapshot.py。
+
+证据位于outputs/real_robot/piper21952_smooth_client_20261106/的smooth_live_process_02、smooth_live_process_03_10chunks、smooth_shadow_snapshot_04及各summary.json。下一步需用户新授权后验证一个动态chunk中的拒绝帧/重采样恢复/实际运动，不自动补跑剩余9chunk。当前双臂保持使能静止，运动和失能仍分别需当次确认。反馈修正不保证抓取/放置成功，相机域差、模型轨迹质量、坐标标定/限位、接触与夹爪时序等历史未解决项仍保留。
+
+
+### 2026-11-06T04:20:47.974260+00:00：三chunk尝试中止、用户授权复位失能、离线放宽客户端检查
+
+用户授权3chunk，smooth_live_snapshot_05_3chunks实际0个完成，第1chunk phase4.265381秒中止，211tick/30.013806Hz；无feedback_rejected，触发的是客户端Unexpected open-gripper contact，非Piper硬件故障。末12个有效样本指令开度60.62→66.37mm，实际开度56.1→63.5mm，普通张开滞后约3–4mm。旧条件拿“命令开度-实测开度”当异常收缩并结合瞬时effort>.2，会误报；失败当帧未记下，不能声称真实接触排除。现场两臂status正常，之后没有补跑模型动作。证据该目录events.jsonl、summary.json、front.mp4（540帧30fps）及after_state.json。
+
+用户明确要求先复位再失能，随后再次确认“可以失能了”。复用已核验真实URDF，通过有限quintic关节插值回双臂六轴零位，20%SDK/30Hz，计划14.630375秒、关节峰值目标<=15°/s、线速目标<=.08m/s；实测最终六轴全部0、两臂motion_status0，夹爪约69.1/69.3mm。收到再次确认后发送左右DisableArm(7)，反馈各6轴enable全部false。没有断电或急停；失能后位姿不能再沿用复位时状态。记录reset_and_disable_20261106/reset_events.jsonl、reset.log、disabled_by_user.json及reset_to_zero.py。此后不再使能/运动，未来运动仍须新授权。
+
+用户授权离线放宽已触发的客户端检查：删除基于夹爪开度差+接触effort的客户端中止，正常接触/张闭滞后仅按原样记录；CAN与夹爪反馈超时默认0.3→1.0秒（--feedback_timeout）；关节FK对控制器pose差异门限2mm/2°→10mm/10°（--feedback_fk_mm/--feedback_fk_deg），保留锁内快照与短时重采样。此处仅控制反馈一致性阈值，不改变轨迹IK的3mm/2°规划精度。Piper自身arm_status/err_code、真实夹爪故障位、意外失能、长时间无反馈仍停止；实际跟随门控/关节限位/速度加速度jerk及避免目标突跳原逻辑保留。错误样本现在feedback_fault会保存原值与时间戳，成功样本增加feedback_age_s/fk_consistency，不改变模型状态数值。
+
+24项CPU回归通过，tests_relaxed_feedback.log；正常接触和0.6s短反馈延迟通过，硬件故障/失能/超过1s反馈丢失仍拒绝。代码只改客户端/反馈模块，模型、server、权重、prompt、归一化、三相机处理、实测q→simFK→EEF20和原始action均不改。当前宽松版尚无真机运动验收，不能以本次静态/CPU验证保证抓取成功。新增默认允许更大的反馈延迟与位姿偏差，历史相机/坐标/接触/模型轨迹问题仍待后续现场验证。保留原已测源码备份，计划仅同步文件供下次使用，不启动控制。
+
+
+### 2026-11-06T07:16:16.381009+00:00：Piper部署/自测简明操作交接
+
+按用户要求新增benchmarks/real_robot/piper/README.md（21952/GPU4/5901与公网37217）、client_repo/RUN_PIPER.md（ROS/相机环境、状态/使能/零位复位、shadow/完整chunk测试、停止/失能与日志）。旧README保留并添加历史入口提示，旧12000/5902脚本不作为当前启动方式。真机~/client_repo/RUN_PIPER.md及配套脚本同步，原README先备份。
+
+新增显式arm_power.py status/enable/disable，仅所选操作发送相应使能/失能包，不发送运动/复位目标、不自动反向操作；3项假SDK测试通过，三动作分别验证无包或仅指定EnableArm/DisableArm。复用已实测reset_to_zero.py，只将日志目录改为logs/resets/每次时间戳；脚本不自动使能/失能。固定动作helper以实际真机版本归档，不启动其main。所有脚本AST解析通过，真机--help通过。模型与执行算法未改。
+
+SSH已恢复连接；ROS master、三相机和mode0/auto_enablefalse反馈驱动进程仍存在；仅只读状态探测时CAN接口up但无新执行臂反馈，不能声称本轮测得使能状态或完整硬件链路正常。上次明确失能的12轴false记录仍是最后有反馈的状态。未发送使能/失能/复位/运动。实际相机启动需独立kai0_ros1+~/catkin_ws/devel环境，不能只source客户端activate.sh；已只读rospack验证相机/piper包和roslaunch路径。后续人员先供电并运行status，按手册现场操作；宽松阈值版仍待运动验收。
+
+
+### 2026-11-06T12:56:41.078371+00:00：ROS启动权交接给现场用户
+
+用户因重复启动报错，明确要求停止之前由助手启动的真机进程。已核对驱动DisableArm仅在enable_callback、无退出失能回调；对既有Piper roslaunch及roscore发送SIGINT，6个所属launch/master/rosout/双臂反馈进程全部退出。相机launcher此前已退出，本次未发现活跃相机进程。未发送任何使能/失能/运动指令，GPU模型服务未操作。真机日志~/client_repo/logs/ros_stop_handoff_20261106.json。后续由用户按RUN_PIPER.md自行启动ROS/相机/驱动；勿继续沿用“旧ROS仍运行”的历史描述。
+
+
+### 2026-11-06T13:05:48.697079+00:00：操作员复位起始偏差误拒绝修正（未执行运动）
+
+用户手动reset_to_zero报left measured joints outside physical limits。读取真机logs/resets/20261106_210208/reset_events.jsonl：左q=[.173,-2.005,1.782,.527,17.535,.432]，右[0,-2.086,1.045,.393,21.202,.419]，两臂全部enabletrue、ctrl_mode0、arm_status0/err_code0。只读status核验数值同日志，未发送动作。旧复位把URDF标称J2>=0/J3<=0当作实测起点只能偏差0.1°的硬条件，因此失能下垂后约2°偏差被误拒绝；原脚本在模式握手/目标发送之前退出。
+
+新增纯CPU reset_joint_plan.reset_start：允许起始偏出标称界限最多3°，仅首目标投影至合法边界，后续从合法起点以原quintic轨迹回零；原始实测q不修改，超过3°详细报关节/上下界/偏差并拒绝。不放宽输出关节限位，不修改推理/模型坐标。当前记录对应左最大2.005°/右2.086°初始修正，真实URDF FK预估首目标位移8.6876/4.5125mm；这是一段有限小修正，不声称连续轨迹的首命令等于越界实测值。所有输出目标均在标称范围，SDK20%和原30Hz/限速保持；需现场由用户运行复位验证，尚未执行此修正版运动。
+
+纯CPU回归8通过（5复位起点/路径/大偏差拒绝+3生命周期假SDK），真机两文件仅AST语法解析通过、没有执行main。旧脚本备份于210208记录目录；reset_to_zero.py/reset_joint_plan.py与RUN_PIPER.md已同步真机。复位日志现在包含起点边界修正deg/mm及范围。当前机器人使能状态来自用户手动enable，勿沿用历史“已失能”的描述；后续仍由用户自己复位/测试/失能，本轮仅远程读取与代码同步。
+
+
+### 2026-11-06T13:14:12.946628+00:00：用户要求复位提速（只同步脚本）
+
+只读最新reset日志已见两臂六轴0、err_code0的reset_complete，先前3°起点容差修正版已由用户实际运行成功，此项复位起点误拒绝在该姿态范围得到实证解决。按用户要求仅将reset_to_zero.py最短轨迹10→3秒、关节路径限速15→30°/s、末端路径限速.08→.16m/s、SDK20→40%；五次平滑/30Hz/跟随暂停/零位到达确认/起点3°修正保持。SDK参数与reset_plan记录一致。小幅回零计划最短3秒，大幅由路径延长且实际可因跟随暂停更久；不影响推理动作频率或模型输入输出。
+
+本机与真机脚本/RUN_PIPER.md已同步，旧版备份scripts/reset_to_zero_before_speedup_20261106.py；真机仅AST解析通过，未远程执行脚本、未发运动或使能失能指令。新版提速参数尚待用户现场验收，不能把旧低速成功当新版实测。源码SHA256 47f81a55cb591bee7c3bfb6e09202030cbc2bebb0e5f2e2cefa722570395ba00。
+
+
+### 2026-11-06T13:52:46.628748+00:00：用户现场IK残差误拒绝与5mm/5°验收阈值
+
+用户报告full target IK rejected(3.289mm/1.960deg);no rows dropped。读取~/client_repo/logs/manual/20261106_210735_execute/client.log，最新错误确为Row4 arm0；读取最后request与当前actions_0.npy，用相同真/仿URDF与q=全零/实测gripper做纯CPU离线规划精确复现。默认3mm/2°内部留5%余量，IK实际需<2.85mm/1.9°且solver_success，故两个残差都未通过。这是客户端可执行近似轨迹验收阈值，不是Piper硬件故障；不能据此断言预测错误/训练不足、或证明目标不可达（数值求解/关节限位/奇异均可能相关）。
+
+用户授权提高阈值后改CLI与build_trajectory默认为5mm/5°，内部IK4.75mm/4.75°，错误信息显示实际IK阈值。对同一原始32行actions重放完整规划通过：最大平滑knot误差4.962251mm/1.477334°，规划1.1406秒，轨迹11.471943秒，关节max速度23.8972°/s、加速度87.7037°/s²、jerk1910.1753°/s³。原始action数组不修改、不丢行；放宽的是执行规划近似精度，不修改模型输入/输出/训练/服务器。FK反馈10mm/10°与此为两个独立参数，运动限速/关节限位保留。5mm近似是用户选择的精度折中，离线通过不保证精细接触/抓取成功。
+
+15项完整chunk控制CPU回归通过（tests.log）；真机仅导入检查CLI/planner默认均5/5，不运行main、不连SDK或发送动作。代码及RUN_PIPER.md已同步，旧两源文件before_5mm5deg备份保留。证据本目录request.json/actions_0.npy/simulation_piper.urdf/comparison.json/两版回放轨迹。日志目录存在76request/57chunk_complete且轮次多次从0重启、动作文件被覆盖，不能直接当单次试验统计；本次仅用最后request与当前action0精确复现保证配对。今后每次启动重新定义带时间戳RUN_DIR避免覆盖。用户现场继续操作，本轮没有远程执行机器人动作。
+
+
+2026-11-06 14:46 UTC：All-Token-Reset全部100条件3000条完成且原生日志独立复核通过（exit0、完整30条、30唯一seed、计数一致、无指定renderer错误），2260成功=75.3333%；Clean1330/1500=88.6667%，Randomized930/1500=62.00%。Full10为76.20%（87.8667/64.5333），综合-0.8667pp、Clean+0.80pp、Randomized-2.5333pp。没有整体提升证据；Write-Off75.1333%仅少6条成功，AllReset与Off差异不能据不严格配对的小差值作确定因果。PlanReset另99条件2251/2970=75.7912%，最后cabinet随机域19/30待完成，不混入本最终成绩。证据final_independent_audit.json。
+
+
+### 2026-11-06 Grounding-guided15000标准Full10评测启动
+
+源包43ed6312…77b8f9再次RAM完整校验，15000optimizer/30000micro中间权重，关键模型源码与训练快照一致。两副本完整Sidecar，guided strength0.5/mix0.5，三tap真实调用及固定输入/跨副本/真实wire/32端口身份通过；4090已启动22路初始化，目标50任务双域各30，共3000。10步/cache .99 max3/Eager/sync32/no video，与近期Full10对齐。尚无新SR；预算及旧GAS实现不同，不直接归因机制。详见ROBOTWIN_GROUNDING_GUIDED15000_FULL10_30EP_20261106.md。
+
+
+### 2026-11-07 Grounding最终21480启动
+
+用户允许baseline98条件收尾同时并行。最终Grounding21480optimizer/42960micro（另预热2000）完整包SHA815a49bb…326a8ba核验，两副本Full10/指导read0.5/mix0.5、重复/跨副本/wire/32端口通过；20路4090仿真初始化，目标3000条无视频。Grounding15000完整3000最终76.9667%（Clean89.9333/Random64）；baseline仍部分，最终模型新SR待。详见ROBOTWIN_GROUNDING_GUIDED21480_FULL10_30EP_20261107.md。
+
+
+### 2026-11-07 Grounding逐任务趋势分析
+
+共同96条件：Grounding15k77.5347%、最终21k76.6319%、baseline21k75.9028%。15k→21k34提高/40下降/22相同，净少26次；最大5下降项共少27，其余91净多1，说明净损失集中但不是可剔除项。最终对baseline净多21，microwave Clean单项多13，其他95净多8；不能称普遍提升。baseline15k仍排队，待同训练步趋势检验，当前不足确诊过拟合。详见ROBOTWIN_GROUNDING_CHECKPOINT_TRENDS_20261107.md。
+
+
+### 2026-11-07 baseline10000替换15000并立即启动
+
+用户明确取消等待baseline15000，立即测试10000optimizer/20000micro。指定SHA4b0b21fc…758387及结构源校验通过，独立硬链接目录只含10000，原配套保持；两副本0/6、2/4完整无Sidecar Full10/10denoise/cache/Eager无视频、固定输入/跨副本/wire/32端口通过，21路4090仿真初始化覆盖8GPU。当前Grounding收尾保留，15000 queue终止取消。10000步更接近用户比较预算，但不凭step声称官方batch/数据/GAS等已全匹配。正式3000条结果待；详见ROBOTWIN_BASELINE_AUG10000_FULL10_30EP_20261107.md。
+
+
+### 2026-11-07 Grounding10000 Full10立即并行启动
+
+用户授权与baseline10000并行。源SHA b2cda94d…e6d5da3/24862363126bytes再核对，指定10000独立硬链接无新RAM缓存。只释放已完成Grounding21480闲置模型，baseline92条件收尾保持。两副本7/0和1/7的Full10、真实Guided三tap0.5/mix0.5、重复/跨副本/wire/32端口通过，13路4090新仿真初始化。目标3000条无视频；正式SR待。10000joint步数相同但Grounding额外预热/旧GAS/非逐输入配对限制保留。详见ROBOTWIN_GROUNDING_GUIDED10000_FULL10_30EP_20261107.md。
+
+
+2026-11-08 07:18 UTC：baseline10000与Grounding10000均全部100条件3000条完成并独立原生日志审计通过。baseline10000：1323/1500 Clean88.20%、833/1500 Randomized55.5333%、2156/3000综合71.8667%；Grounding10000：1268/1500 Clean84.5333%、846/1500 Randomized56.40%、2114/3000综合70.4667%。同joint10000步Grounding综合-1.40pp，Clean-3.6667pp、Randomized+0.8667pp；不能据此把结构作用单独归因，Grounding预热/旧GAS/历史语言与有效seed非严格配对仍存在。新Grounding21480补70已于00:22 UTC接续，65/100条件4550新增条完整，合并同65条件6500条4976成功76.5538%；同条件原30为77.0769%，差-0.5231pp，非全套最终。24路活动，11queued，活动批次另632条，不混入完整100条平均。下一步继续补齐并汇总完整10000。
+
+
+## 2026-11-09T08:46:13.502536+00:00：Grounding15000完整补测最终完成
+
+2026-11-09 08:40:58 UTC，100/100条件、10000/10000条，final_independent_audit passed；真实native前缀/尾部、RNG恢复来源、100唯一seed及renderer错误核验通过。Clean4447/5000=88.94%，Randomized3190/5000=63.80%，总7637/10000=76.37%。原30条2309/3000=76.9667%，变化-0.5967pp（Clean-0.9933、Randomized-0.20pp）。98条件原30+70，dustbin/bigbin Randomized各独立修复版100，不能把全部变化只归因样本扩大或宣称一次连续native100逐输入相同。结果文件comparison.json/final_independent_audit.json归档，未替换旧30成绩。
+
+08:44 UTC并行Baseline10000补测22running/78queued，已新增432条有效记录，尚无整条件完成70，不报全套SR；实时renderer失效中止和有效前缀恢复保持。Grounding21480最后修复dustbin read_prefix85/100、49成功，无新renderer错误，剩15条；bigbin已验收68/100，其余98条件保持，仍待完整100条件收尾。
+
+
+### 2026-11-09T12:51:59.871129+00:00：按用户明确要求释放3份已完成模型及Piper真机服务
+
+已停止Grounding21480两副本480539/480540、Grounding15000单卡副本542564，以及Piper21952 Flask213374（GPU4/5901）。保留最佳Guide15000副本542563/GPU6/63200–63215，当前Baseline10000两副本441012/441013（628xx）继续服务，不能按旧30条完成状态误杀。
+
+逐PID/start_ticks/命令/进程组/无活跃连接核对后对4个独立进程组TERM，包含各33个Torch编译辅助进程，共136个进程退出；无须KILL，无目标遗留。确认保留3个主服务及监听仍存活。实测空闲显存合计增加98.66GiB：GPU0/1/2/4/7释放，GPU3/5/6未作此轮清理；其他用户/容器的GPU计算不操作，所以整卡利用率不一定下降。旧记录、权重、token文件及视频全部保留。详细计划和前后显存/结果在/remote-home/jinminghao/OpenWAM/outputs/maintenance/release_idle_eval_and_piper_20261109T125008Z。源评测目录和Piper服务目录已写service_release_20261109.json，后续不能复用已退出PID。旧CPU桥接/监控未在本次授权范围内清理。
+
+
+## 2026-11-10T08:15:48.860770+00:00：新Guide速测与Baseline10000收尾已实际启动
+
+两模型完整单卡加载成功：Baseline10000 GPU3/PID710226；新gradient-recovery15000 GPU0/PID710227，无split、未用GPU7。各固定2输入×2重复逐元素一致；Baseline保持与原10000 canonical一致，新Guide真实三tap/前序grounding/strength.5/mix.5及cache/denoise10检查通过。每模型16独立session，本机及4090两端endpoint身份与真实32×20动作wire验证通过。
+
+08:14:54 UTC Baseline收尾controller4122538/report4122539；99条件保留，最后一项恢复原有效前缀82，只补18条。08:15:09 UTC新Guide controller4122749/report4122750开始，当前{'running': 16, 'queued': 84}；新仿真初始化中，不把固定fixture检查称任务成功。对两个run的常驻Popen父监督710027仍存活，记录真实退出码/信号、异常重载上限5次及每次独立目录；当前未发生新的模型退出事件。之前05:23退出的最终信号或宿主原因仍无证据，不能因本次恢复而称已经确定解决。
+
+Baseline21480全部原权重/30速测/百条部分及755有效新前缀保留，其队列明确stopped_by_user；完整38条件2839/3800=74.7105%，部分755条519成功单列，不构成完整全50任务成绩。所有旧snapshot/result均未删除或混入新Guide结果。
+
+
+### 2026-11-11T12:42:59.040080+00:00：新Piper21200真机shadow请求HTTP500（具体后端异常待Traceback）
+
+真机最后shadow目录logs/manual/20261111_202944_shadow的error为http://210.45.70.21:47380/api/inference返回500，目录无actions/response；并非旧37217服务或IK/SHA错误。共享服务器记录outputs/real_robot/piper21200_grounding_guide_flask/inference_records/8a7e02f03e164ea2b17a3c137c3b030f含原始三图、request、model_input、normalized_state、prompt，error.json仅通用Inference failed/500。record_meta标明正确21200 SHA d2700d...c116、GPU7、后端PID43582；本机无该PID，实际运行在用户另一台GPU服务器。输入schema正确、20维state、Place the gray bowl onto the green plate.，尚无本请求成功action证据。旧execute/client.log的15.187° IK错误是旧历史，不能混作本次500根因。当前异常可能在模型生成/结果转换，但没有完整后端堆栈不得断言OOM/模型预测错误等具体原因。已向用户请求另一台GPU服务器启动终端中Inference failed后的完整Traceback；本轮只读，无新的HTTP推理、机器人动作、服务重启或阈值修改。
+
+
+### 2026-11-11T12:58:28.526789+00:00：Piper21200 OOM归因与用户授权接替单臂服务（加载中）
+
+用户提供完整异常：T5 attention softmax分配64MiB失败，79.25GiB卡仅余59.50MiB，本服务总23.95GiB/torch23.30GiB/reserved未分配156.79MiB。是模型文本编码尚未生成action时真实显存不足，不是IK或SHA/原始action错误；其余约55GiB为其他占用，未确认归属不停止。新serve_piper_flask失败记录增加exception_type/detail/traceback，启动器把终端输出tee到SERVER_LOG；原API错误返回不变。2项HTTP无GPU测试通过，原venv缺flask时应沿用outputs/real_robot/http_deps，不改环境安装。
+
+用户授权替换本机ManiSkill旧服务。核对PID724797/startticks1988113319/命令后TERM退出（无需KILL），wrapper724796无重启逻辑，旧日志/状态保留，5901释放。GPU1/3回收旧policy/T5；GPU0仍供RoboTwin补测23路，GPU4–7高负载及无法确认归属的显存不动。新增Piper服务可选--split-text-encoder，默认单卡保持；复用benchmarks/real_robot/maniskill_split_placement.py原helper，把BF16 T5直接CPU→可见GPU1并对输入/输出转移，其他参数GPU0。此处物理GPU1为policy、物理GPU3为T5，模型权重/config/Guide .5混合.5/归一化/三图/EEF20/10步生成保持。
+
+监督948536/模型948538，端口5901，stage=loading；输出outputs/real_robot/piper21200_grounding_guide_flask/split_gpu1_3_20261111。已启动固定真实失败输入的两次HTTP验收等待服务，尚未通过前不声称部署完成。测试只发HTTP，不发送机器人目标；没有使能、复位、运动或失能。模型新双卡源码已通过2项HTTP路径回归。后续验证ready/newSHA/placement、完整32×20、重复一致、每步IO记录、外网37217及真机读取health。当前远端另台GPU服务47380未操作，需真机切回本服务器37217。
+
+
+### 2026-11-11T13:08:11.573693+00:00：本机分卡显存争用失败，改提供另一台GPU7/2启动器
+
+本机新Piper948538于2026-11-11T13:02:01Z因真实OOM退出(returncode1)：主体放置时可见GPU0仅余267.81MiB，本进程已6.87GiB；停止ManiSkill后空出的GPU1/3在约7分钟CPU准备期间被多个外部NVML进程3512447/3513172/3517949等占用，NVML PID不在本容器可见进程表，未确认归属、未终止。不是初始释放未生效；初始释放后GPU1/3曾有23167/19813MiB可用，失败后仅约7/5GiB。本机5901目前无服务；旧ManiSkill已停，不声称Piper已完成替换。原失败日志保留，HTTP等待测试已终止，0模型轨迹执行。
+
+用户明确保留GPU0补测；未停止补测或新增占用。为避免CPU准备后再次空间不足，新增可选--wait-for-capacity：CPU权重准备完成后按目标dtype逐参数统计主体/T5各自大小，加每卡2GiB运行余量，复用现有wait_for_capacity等待，才开始放置；不会反复加载权重。该等待功能仅部署层、默认不启用，不改模型数学。随后用户转为要求另一台机器物理GPU7放主体、GPU2放T5，故本机等待版监督只准备文件、没有启动，不存在自动恢复5901的新任务。
+
+新增start_piper21200_split_flask.sh，默认MODEL_GPU_ID7/TEXT_GPU_ID2，导出CUDA_VISIBLE_DEVICES7,2，调用原启动器--split-text-encoder --wait-for-capacity；前者在进程内逻辑cuda0，后者cuda1。单卡脚本保留；新脚本bash语法和--help检查，不加载模型或发送动作。2项HTTP无GPU回归此前已过，本次GPU7/2实际验收由用户启动后进行，不把旧ManiSkill分卡成功当新Piper新设备对照。SERVER_LOG及逐请求error.json已保存完整堆栈，需新进程生效。
+
+
+### 2026-11-11T15:05:12.533394+00:00：Kai0式滚动融合适配完成（未运动验收）
+
+用户先要求研究Kai0平滑，明确允许滚动融合覆盖旧chunk剩余动作，并要求先备份再改。已在任何新平滑代码修改前建立benchmarks/real_robot/piper/backups/before_rolling_20261111T144126Z及真机~/client_repo/backups/同名目录，含当前server/model源码、checkpoint config、实际真机client及URDF，双SHA清单验证；不复制权重和token，旧live client SHA与备份一致。
+
+从真机当前日志确认根因之一：最近35.27秒146次二值暂停/继续，计划加速度99.52°/s²而下发命令差分峰值1000.61°/s²（不是电机实测加速度）；chunk停稳后到新轨迹ready另约2.8–3.5秒。不是仅仅control_hz太低；控制节拍中位33.35ms。原目录混入26次启动，原图/action被同名覆盖；最后3请求按record_id和state/rawaction精确配对，不能把旧轮次当前文件当一一对应。任务Place the mouse onto Cyan mat.，原始左EEF相邻步最大30.7–39.6mm，模型/场景/目标理解问题仍未排除。
+
+新增独立agilex_inference_openwam_temporal.py与rolling_trajectory.py，不覆盖baseline、不改Kai0/model/server。推理与spawn IK持续并行；在关节14维上旧未来轨迹与新轨迹以五次权重融合，按已执行路径秒数对齐延迟；夹爪/双臂共同时间轴。跟随门控改两级低通路径速率，避免二值冻结。分配动态余量：规划V*.6/A*.35/J*.35，融合验V*.8/A*.5/J*.5及笛卡尔限速，窗口默认1.5s不可行则加长，仍不可行保留旧轨迹并记录；不强行瞬跳，不自动失能。默认30Hz/action5Hz/SDK15%，pose精度10mm/10°保持现场设置；可mode full_chunk保留32步但用新平滑时钟，原脚本仍完整保留。完整32原始输出不修改，滚动执行本来允许部分覆盖，用户已明确授权。固定checkpoint SHA仍不拦截，只验20维/32步协议并记录身份。
+
+最终22项CPU回归通过（16.28秒）；三组实际state20位级一致、rawactions不改，32行IK规划通过；两个保存chunk边界融合通过，各约3.1ms。相同保存参考/记录lag扰动回放，命令加速度峰值1000.61→110.93、P99 859.09→89.61°/s²；这是固定信号离线对照，不是闭环任务或实际电机效果。真机禁止全部运动/使能/失能API的guarded shadow通过95观测/29.54Hz/max年龄.19234秒，完整32步规划，无电机控制调用。当前未执行新版运动、复位或失能；下一次运动仍需用户新确认。
+
+用户关心server差异：查Kai0 serve_policy/WebSocket包装器只转发policy.infer，主要平滑在client；Kai0是14维joint/50步/224CHW，不能复制其输入预处理/固定夹爪偏移到OpenWAM的EEF20/32步/384x320三图；当前训练输入/归一化/实测q→simFK/图像颜色和相机布局保持。旧Broken pipe日志无堆栈，可能人工终端中断但未唯一归因，不吞掉中断继续运动。详细文档docs/PIPER_KAI0_ROLLING_SMOOTHING_AUDIT_20261111.md，证据outputs/real_robot/piper_smoothing_audit_20261111，启动与回退RUN_PIPER_TEMPORAL.md，已同步真机。延迟裁剪基于规划时钟仍属控制近似、动态跟随/接触/对象目标与实际成功率待现场验收。
+
+
+### 2026-11-11T15:25:36.853779+00:00：用户现场反馈滚动融合可能过强（只读分析，未改代码）
+
+用户已自行测试新版，反馈shake/stack更准但反复、夹取后难进入lift。读取真机logs/temporal/20261111_230921_execute的独立run：stack run_20261111T151546919043Z采用rolling/30Hz/action5Hz/SDK15/初始blend1.5s/clocktau.3；7次成功融合窗口为1.5,4.5,4.5,1.5,4.5,2.25,1.5秒，融合到达中位间隔3.2511秒，0deferred。故长窗会在结束前被再次替换；smooth并非越大越好。shake run_20261111T151710127562Z中34次融合、0deferred，窗口多为1.5/2.25秒，融合间隔中位3.0471秒。
+
+stack round4状态左grip=.1957（仅较闭合，不证明抓稳），原32步预测第26行才超过当前Z20mm，未来最大抬升56.7mm；到下一request实测state20左Z反降38.6mm。round7 grip=.2871，未来第20行起抬升、最大124.8mm，下一请求前Z反降5.1mm。这是后段lift尚未执行就被滚动前段覆盖的支持证据，不是严格唯一归因；不同请求之间包含此前已采用轨迹，未断言融合直接导致这全部位移。当前缺阶段承诺，允许频繁重规划，结合action5Hz、规划速度*.6/加速度*.35和clocktau.3，可能让抬升一直停留在预测后半段。shake的有意周期运动也可能被长窗/限速削弱；原始预测变化与真实抓取状态仍需对照。
+
+建议先只改运行参数mode=full_chunk、其他30/5/15不变做对照（使用新时间轴，不退回旧二值门控），看lift是否恢复；本轮没有代用户执行。后续建议给融合时长上限并避免未结束融合连续重置，或按最少动作段再接入新预测；不要仅减blend_seconds，因为当前实现仍可能自动延长到整个剩余轨迹。短窗若违反运动限速应延后接入，不能为追求短窗放开限速。此次用户仅询问原因，未修改算法/参数、未发送运动。原22CPU/guarded shadow验收范围仅代码/只读，不能当现场任务成功证明。
+
+
+### 2026-11-12T03:10:23.069556+00:00：Piper21200对21952原始动作误差诊断启动
+
+用户要求参考旧Piper分析判断额外10epoch效果。新增独立outputs/analysis/piper21200_vs21952_20261112，复用原10轨迹80窗，并补全8目标task各一条train和val×8窗，共208分组case/192独立window（16历史/target train重复，分组不混合）。原80输入像素SHA/state/prompt/GT完全匹配旧审计；validation family与全部原/新train无交集，目标train在实际targeted8 manifest；24episode reader归一化/图像/标签检查通过。当前47380health核验21200正确SHA、7/2分卡、10步/BF16/no compile/cache。已有两种模型stats SHA一致。
+
+独立进程1004958/physicalGPU2,1顺序比较21952与21200同硬件/同当前源码/相同32步输入，不替换live服务、不发真机动作；CPU加载后容量不足等待，不终止其他任务或占GPU0/3/4–7。另live47380做16窗输入/输出匹配验收，不改server。先记录误差/高频/静止臂/旋转/夹爪与主臂，待结果不预判训练是否不足；不把train拟合当SR。Guide/GAS/数据任务与额外10epoch同时变化，非epoch单因素；每任务仅一条train/val、重叠窗统计需按task/episode解释。方案及风险详见docs/PIPER21200_VS21952_ACTION_ERROR_20261112.md。
+
+
+### 2026-11-12T03:38:33.543602+00:00：Piper21200额外10epoch原始action误差诊断完成
+
+复用11月5日Piper同协议，21952/21200同设备physicalGPU2主体/1 T5各208分组窗口，192不同window/24轨迹；原80输入/预测逐位重现，指标差0。八任务train/val各64，val family与已知本地原/新train分离，16重复窗口分组不混合。主臂XYZ train10.902→7.749mm（−28.9%），val14.085→13.389（−4.94%，6/8改善）；val高频误差1.938→1.830（−5.6%），但原预测二阶差分6.433→6.483未下降。验证XYZ task-cluster95%CI[−2.244,+1.186]mm含0，不能称稳健泛化增益。历史非目标8任务主臂XYZ12.100→45.568mm（+276.6%，8/8退化），支持抽样任务遗忘/专化。
+
+47380正确21200 SHA/Full10，实际64val逐图/prompt/归一化state审计通过，主臂XYZ13.417、高频1.822；place_container_plate改善37.67%，shake_bottle恶化47.07%，与受控结论一致。local/live64输出非逐位相同，XYZ差RMS均值1.518/最大1.904mm，原因尚未唯一定位；聚合XYZ仅差.029mm。总72不同HTTP请求，无机器人运动/电源/使能操作，不改部署服务。临时GPU分析worker完成退出，没有停止其他任务。
+
+结论：训练拟合明显提高，验证收益有限且不均，未解决抖动，不能简单继续加epoch作为已证实解法；Guide/GAS/任务数据/optimizer/epoch混杂，不能epoch单因素归因。每任务/split仅一episode及重叠窗；离线预测误差非闭环成功率。8段视频为专家画面+GT/两模型轨迹曲线，不是physics rollout。建议多验证episode和八任务闭环对照、按验证选中间ckpt，能力保持需原任务混合回放对照。详见docs/PIPER21200_VS21952_ACTION_ERROR_20261112.md；证据outputs/analysis/piper21200_vs21952_20261112。
+
+
+### 2026-11-12T13:13:57.388134+00:00：MoT / Sidecar 全路径源码审计（无新训练或评测）
+
+设置：核对当前 joint_self_attn / joint_self_attn_relational_sidecar、Foundation154000 初始化谱系、11 月 6 日 baseline+aug 与 guided resolved 配置，以及训练器、mask、EA 目标和部署缓存路径。交付位于 [Overleaf 入口](../papers/relac_cvpr2027/START_HERE_MOT_20261112.md)。
+结果：原生双专家每层共享一次注意力，并保留独立残差/FFN；当前帧查询只见当前帧，future/action 查询可见三类 token。Sidecar 只读 protected current-prefix，不直接读生成未来；在完整层 7/15/23 后读取并写回 Action。Sidecar 是真实额外支路，非唯一视频到动作通路，也非第三个拼入 MoT 的专家。CPU mask 与真实调用顺序检查通过。3430 英文词说明覆盖独立视频/动作 FM、辅助标签仅进入损失、joint 梯度、两类 warmup、GAS 修正及历史差异、去噪/控制两层循环、可选近似缓存与视频不解码仍需专家计算。
+分析：旧图存在表达错误，不据此认定生产模型实现有错。当前 read 设计不能支持“直接从想象未来提取 relational transition”的强宣称；数值辅助预测一般也不直接输入 Action，写入的是 latent K/V。训练中未来标签进入各自加噪流，与受保护 Sidecar 观察不泄漏不同。
+下一步：画图使用新增层展开图＋可见性矩阵＋训练部署流程，引用保存的源码/配置；未来修改读取路径或训练策略前仍需单独确认与实验。没有新性能结论，旧论文表仍是 11 月 5 日结果快照。
+
+
+### 2026-11-13T13:51:45.314805+00:00：官方原始 RoboTwin 与 4350 特权派生数据来源复核（只读）
+
+逐条重算index并直接对比87份原始Clean seed.txt：4350中4308原缓存replay、23同seed新规划、19替换seed；4331 seed相同，19不同全部对应replacement。当前Aloha2500中2499原缓存、1替换（place_a2b_left/episode33，40→1001300）；标准seed/action/scene复现2408，全体4042。所有派生RGB重新渲染，与实际oracle同时间线，不可把seed相同或raw/processed内部对齐当作与官方RGB完全一致。无代码/数据/训练修改，无新性能结果。完整设置、证据、对照边界与后续解释见 [来源审计](ROBOTWIN_OFFICIAL_PRIVILEGED_DATA_PROVENANCE_20261113.md)。
+
+
+### 2026-11-13T14:48:05.265404+00:00：四类评测的统一来源总表（只读复算）
+
+用户要求按当前docs/eval日志汇总Aloha速测/完整、ManiSkill、Piper并区分结构模型和baseline。新增 [审计总表](EVALUATION_TABLES_AUDITED_20261113.md)，输出outputs/analysis/evaluation_inventory_20261113：46条已完成评测配置（含同权重推理消融，不能称46个独立ckpt）、逐任务域CSV、同480配对CSV及19sheet Excel。全部主表逐条件重新计数；抽核230份native scalar/seed/client.log终态，ManiSkill1600+1600+480条JSONL全量验证ID/seed/域及summary。未启动或停止任何模型/评测/训练，也未改生产代码或原始结果。
+
+关键更新：新版Gradient Recovery21480补100已完成，7619/10000=76.19%（88.74/63.64），旧comparison停99条件；采用20261112独立验收并重算。保留该报告所述prefix resume metadata无checkpoint SHA、身份绑定run级的限制。XA应使用修复后2176/3000=72.53%；旧Guide21480完整采用两条件修复后7529/10000=75.29%。Aloha最高完整旧Guide15000=76.37%，baseline10000完整71.34%；baseline15000/21480速测均75.67%但无完整百条，不能用10K代替最强baseline归因。
+
+ManiSkill八任务完整旧Sidecar1ep73.125% vs baseline2ep66.25%；新Guide41744同480为51.6667%，同case旧Sidecar72.2917%、baseline65.8333%。早期六任务600条Sidecar97.8333%/baseline96.0%另表。Piper同33任务完整Sidecar21952=87.2727%、baseline10976=88.1818%；速测Sidecar16000=89.0909%、20000=88.6869%，baseline10000=89.596%。快照14:46UTC：Piper16000补百条64/66完整、5721/6400=89.3906%仅子集；ManiSkill30000速测已启动无完整结果。后续完整后另更新，不混入当前排名。初始化/增强/GAS/场景版本/采样预算差异继续保留，未产生结构单因素因果结论。
+
+## 2026-11-14T06:17:31.879262+00:00：Piper与ManiSkill是否弱于Baseline
+
+已完成每条件100条的汇总：ManiSkill exec32 Guide41744 1569/1600=98.0625%，Baseline20872 1587/1600=99.1875%，Guide低1.125pp，当前Guide版未带来增益。Piper33任务双域各100：Baseline10976 5820/6600=88.1818%；旧Sidecar16000的30+70完整合并5918/6600=89.6667%，高1.4848pp且final_independent_audit passed；同训练Sidecar最终21952相同33任务5760/6600=87.2727%，低.9091pp。Piper不同checkpoint有升有降，不能据此说方法全面更差，也不能只取16k就宣称稳定改进。Piper16k为L20原30+4090续70、非严格相同acceptedseed和训练预算；Baseline与Sidecar训练初始化/增强也不同，因此不是Sidecar纯净因果消融。
+
+当前Pi05 final10973约78%属于独立π0.5模型，不是本项目Sidecar＋Guide。新Piper Guide1epoch10976尚在加载/验收，不能提前下成绩结论；ManiSkill Baseline18000正在追加完整1600。下一步在相同执行32步方案、同条件计数下比较完成结果；更强模块因果结论需配对消融/相同训练配方。现有证据只能说明跨任务稳定增益尚未建立。原始证据：piper_sidecar16000_supp70_4090_20261113/comparison.json、Piper baseline10976/sidecar21952各state、ManiSkill两exec32 summary.json。
+
+## 2026-11-14：ManiSkill当前困难度与配对优势case分析
+
+最新共同1600的Guide41744 exec32 vs Baseline20872 exec32：双方成功1566、Guide独有3、Baseline独有21、双方失败10；Guide独有全为Hard（lift_peg_upright2、pick_cuboid1）。对应seed1207001100/1207501600/1202501300，clutter2/3/3，Guide230/239/570步成功、Baseline600步失败。初始图和oracle布局只能描述场景，未保存策略视频，不能因果归为避障/遮挡优势。
+
+800/800 Hard加入2–4个有碰撞的动态物体（2/3/4数量160/320/320），每任务100条均有；Clean800无新增clutter。形状4种复用于train/test，不是asset-disjoint OOD；当前中心分离8.5cm、数量/桌面profile固定循环、CameraV2扰动较小，故“Hard”未必形成目标混淆或路径约束。Baseline补齐原hard1000为98.9%，新困难集需要增加关系/接触/闭环恢复有效难度，不能依模型输赢筛seed。
+
+提出每任务100的独立困难集配额25目标选择+25关系布局+20接触路径+15可恢复遮挡+15闭环扰动；只提设计未改采集。新添800若作为test不得用于训练；训练增强须另采/隔离并给Baseline等量数据/同初始化和更新数。详细证据与计划见docs/MANISKILL_HARDNESS_PAIRED_SEEDS_AND_COLLECTION_PLAN_20261114.md，输出outputs/maniskill_eval/hardness_and_paired_analysis_20261114。
+
+
+### 2026-11-14T23:31:29.101435+00:00: 15个闭环优势任务的三模型视频/attention离线对照
+用户指定Guide21480/官方C2R/midtrain56892，15任务×10轨迹×2窗×3模型900生成已齐全。全量数值/配对区间及协议见[专门文档](VIDEO_ATTENTION_ADVANTAGE15_20261114.md)。Guide比官方C2R目标MAE Clean18.2885→10.7067、Random20.4914→18.3472；SSIM .73383→.81414/.67409→.69665，光流EPE3.5024→2.1107/4.0829→3.3182。Action物体峰值命中6.07→13.48%/3.85→8.07%，但目标总attention质量2.488→2.394%/2.141→1.968%下降；不得据峰值声称全体更集中。Midtrain Randomized预测最佳、Clean较弱，数据暴露不同。任务按既有SR优势选择，不是无偏全benchmark；GT只评分、同初态/噪声，三T5参数hash完全相同并统一GPU缓存，初窗记录器开关输出一致。旧CPU-text初批单独保留。下一步先完成900结果/1800视频全量核验，若要因果/泛化结论需独立未见任务/数据及受控baseline，不因期待优势修改本次指标。
+
+2026-11-14补充：该15任务诊断最终900结果/1800视频全量核验passed，所有模型生成已退出并释放本实验GPU占用。注意对象条件富集Randomized下降、attention概率总质量下降的不利结果同样保留，不能只展示峰值优势。
+
+
+### 2026-11-15：从15优势任务中按Attention选前10及三组图（仅CPU复算）
+用户要求从已有15任务选attention领先前10并查看三组图。按Action→current Object+Goal Pointing Game双域平均提升排序，同分以joint质量增量打破；选place_object_stand/place_a2b_right/adjust_bottle/place_a2b_left/rotate_qrcode/move_playingcard_away/place_object_scale/move_can_pot/open_laptop/grab_roller，共100轨迹/200窗口每模型。未重跑模型或改原数据。全指标、完整15排序、三模型/分域及原15对照见[专门报告](ATTENTION_TOP10_POSTHOC_20261115.md)。
+峰值差5.815→8.444pp扩大，前10官方4.944%/Guide13.389%；joint总质量官方2.456%/Guide2.361%仍低，富集.9304/.8453仍低。目标MAE19.4547/14.9373、SSIM.69270/.74468、PSNR20.3893/22.7516、光流4.0413/2.7737，Guide仍优于官方但其绝对视频分数未因筛选全部变好。改按joint增量选最优10，质量官方2.1071%/Guide2.0701%仍未反超；原15只有两个task的joint双域均值增量为正。
+图从选10任务所有采样层步中挑Guide峰值命中而官方不命中、且joint和富集同时更高的三个不同任务，保持同层同一步同输入同色标：place_object_stand Clean、open_laptop Clean（均step1/block7）与move_can_pot Randomized(step10/block7)。三张原始网格热图已目视检查，1800候选与选例来源保留。固定step20/block23未找到三指标同时胜的样例，旧脚本/失败记录保留，最终明确允许层步挑选；不能把精选图当末层一致改善或Sidecar机制因果证明。
+这是按attention事后选优且父集按SR选优的双重条件性诊断，无独立显著性/未见泛化结论。后续若做论文确认应冻结本筛选再在新轨迹上评价；本次没有启动额外GPU实验。
+
+
+### 2026-11-15：Attention常用指标补全与CVPR单列表格
+只读复用三模型15任务8100 Action→current maps，固定选10而不重选，新增AP/AUROC、Hit/Precision@3/5/10、IoU/F1固定top10%及oracle面积匹配、Box-NSS/CC/SIM/KL、entropy，所有不利结果也保留。前10 PG4.944→13.389%、sMRR .227375→.285029、Box-NSS .358825→.486576、Box-CC .082638→.112627；AP .235301→.257096、AUROC .769288→.784840，IoU近乎持平；Hit@5/Precision@10、SIM/KL和mass不支持全面改善。NSS/CC等为框标注适配，不是人眼显著性benchmark；有1条轨迹无框内网格中心，AP/NSS等99有效轨迹、PG/MRR等全部100计零保留，并按task/domain等权。原15多数排名/峰值指标也正向，但同属SR选择训练诊断，不能做泛化/因果结论。完整定义、覆盖、三模型/双域和下一步见[专门报告](ATTENTION_CVPR_TABLE_METRICS_20261115.md)。Overleaf目录papers/relac_cvpr2027/attention_table_20261115含单列tex、英文分析、公式、CSV/脚本和已编译preview.pdf，未改main/core或运行新GPU推理。
+
+
+### 2026-11-15：三组attention去均值标准化高对比度图
+沿用原三例及层步，新增z=(a−mean)/std（全120cells）、positive_z统一0..5SD平方根色图/透明度及signed_z统一−5..5SD线性伴随版，原图/原attention/原指标不变，无新GPU推理。三例Box-NSS官方→Guide .884501→1.088143、1.793459→2.263361、.977250→1.368821，峰值框外→框内；全图peak-z反而均为baseline更高，优势是相关位置响应，不是最大强度普遍增加。完整数组、SHA、脚本/PNG/PDF/统计及局限见[专门记录](ATTENTION_CONTRAST_FIGURES_20261115.md)，输出outputs/analysis/attention_contrast_20261115/，Overleaf副本papers/relac_cvpr2027/attention_contrast_20261115/。精选案例及归一化显示不能替代全体概率质量/泛化/因果结论；下一步任何更多样本展示应冻结同一变换。
+
+
+### 2026-11-15：三例Attention深蓝—亮黄色增强展示
+按用户要求，在不改任何原始数据/指标/样例的前提下新增Cividis纯热图和固定叠加图。统一z-score、0..3SD窗口、gamma1.6；高于3SD饱和为亮黄色且明确标注/逐图计数，不把颜色饱和误当新概率增益。原图和signed完整图保留、源SHA核验，三例原始优势及总体限制不变。详见[重绘记录](ATTENTION_CONTRAST_FIGURES_20261115.md)，输出outputs/analysis/attention_blueyellow_20261115，Overleaf同名目录；未改核心逻辑或启动GPU推理。
+
+
+### 2026-11-15：按用户参考图重画平滑透明Attention叠加
+新增attention_smooth_overlay_20261115：固定原三例，Viridis、逐相机bicubic+Gaussian sigma6、统一z窗口0..3/gamma1.2、响应相关透明度最高68%；clean/annotated/单模型图及PDF、原始源SHA和显示数组均保留。只改变显示，无新指标、样本选择、模型推理；平滑细节不作为原生空间精度证据。详见[重绘记录](ATTENTION_CONTRAST_FIGURES_20261115.md)。
+
+
+### 2026-11-15：Randomized额外attention错峰纠正案例
+只读搜索原15任务Randomized75轨迹/150窗口/1350同层步map对：baseline PG0/Guide1有81对，反向15对；70对同时AP/NSS/joint质量/富集均升；加baseline前三全错、Guide前三至少2中严格条件为5对（lift_pot/place_object_stand）。固定排序每任务一例选6任务，额外含move_playingcard_away/place_a2b_left/adjust_bottle/place_a2b_right；原生指标、候选、SHA/数组与同参数Viridis平滑图保存。单正cell的card AP=1不等于精细定位完美；6窗口平均AP增量均正，但Guide通常2/9个map峰值命中，不声称跨层步一致/泛化/因果。详见[Randomized案例报告](ATTENTION_RANDOM_CASES_20261115.md)，输出/Overleaf同名attention_random_cases_20261115。未改核心或启动GPU推理；下一步确认需冻结协议在新轨迹测。
+
+
+### 2026-11-15：训练离线干预Top-k复算及选择稳定性
+复用Guide15000 RoboTwin10任务/300轨迹600窗和旧Sidecar20872 ManiSkill8任务600轨迹，12000预测位置误差从原数组/GT重算并复现旧summary，ManiSkill Guide-Off逐元素等于Full。该实验没有独立baseline，Off只能称同权重推理消融。按Full相对Sidecar-Off位置降幅排序，RoboTwin推荐前5（beat_block_hammer/place_bread_skillet/handover_block/place_burger_fries/stack_blocks_three）5.217396→4.942098mm/−5.277%，全10−2.760%；ManiSkill前3（push/pick/pull cube）域均衡5.355075→5.117782mm/−4.431%，全8域均衡−2.351%（原窗口均值6.179639→6.034024保留，不混权重）。SHA固定episode分半RoboTwin前5双向同任务集、评价降幅5.290/5.265%；ManiSkill前3变成2.948/3.787%，选择偏差明显。RoboTwin relation/plan reset及Guide-Off在推荐子集仍略优于Full；单独挑Guide正向3任务也只−.130%，不能写所有模块均有效或官方baseline胜出。完整所有k/三种排名/全干预/原始配对/分半ID/LaTeX及局限见[专门报告](TRAIN_OFFLINE_SIDECAR_TOPK_ANALYSIS_20261115.md)，输出outputs/analysis/train_offline_topk_20261115。未改核心、原实验或运行新GPU；后续要官方baseline结论需冻结协议并真实配对推理及独立轨迹确认。
+
+
+### 2026-11-15：RoboTwin全Stage消融统一审计
+补齐Grounding15000完整10组×600闭环、旧Full21480修复渲染后的最终19×200闭环（不使用前5阶段）、两个离线全模式、PatchWAM42960全50 global干预及当前50任务未完成快照。严格重核seed/语言并分checkpoint/协议，不混样本。当前15000 Full77.333%、浅/中/深WriteOff80.333/79.167/77.667%，全量不支持任层关掉就掉点；旧21480最终77对78.5/80.5/79.5亦不支持。当前离线600误差确有+1.279/.239/.518%，不能写SR。枚举各1023同任务子集，当前全三层下降仅9子集、最大3任务；handover+beat Full85→83.333/82.5/82.5为事后局部案例。旧权重最大6任务有利，但没有相同子集在两权重都三层下降。默认各stage均有所有head、S1Ground/S2Relation深监督侧重不等于语义独占；WriteOff不关闭Read，不能证明不同层的信息提取。具体全表、2046子集、原配对、SHA、原生50任务global正向证据及3 Read-Off＋9 stage×role Write屏蔽的冻结验证方案见[专门报告](ROBOTWIN_ALL_STAGE_ABLATION_ANALYSIS_20261115.md)，输出outputs/analysis/robotwin_all_stage_ablations_20261115。未改核心/成绩/seed/成功定义，未启动新GPU，原在跑50任务不动。
+
+
+### 2026-11-15：RoboTwin20×30全模块训练拟合干预启动
+用户要求全模块而非仅Read-Off，冻结Grounding15000/20任务×30独立训练轨迹各1窗口600输入，旧10保留＋官方剩余任务排序等间隔10，非按输赢选择。复用已有私有hooks加入9个stage×role Write K/V mask（不改变persistent z）及3个单stage Read-Off，连同原20个全模块条件共32/19200生成。CPU32作用验证通过，supervisor2452176/worker2452181/prepare2452180启动；输入/GPU首推理/完成指标待。GPU1需空闲34GB，RAM权重复用不新增shm，不碰7/其他作业；Eagercache.99/3、10/32/seed42、GPU文本缓存保持。离线误差不叫SR，推理通路依赖不等于结构最优或语义独占，完整规格与资源/验证/复现路径见[实验文档](ROBOTWIN20X30_ALL_MODULES_TRAIN_FIT_20261115.md)。
+
+
+### 2026-11-15T17:55:54.540353+00:00：RoboTwin20×30全模块离线完成
+600独立轨迹/32模式/19200生成完成并产生final_all_modes.csv、final_task_modes.csv、stage×role及同role跨stage配对区间。Full位置误差6.806693179225743mm。正负结果全部保留；完整数值见docs/ROBOTWIN20X30_ALL_MODULES_TRAIN_FIT_20261115.md及对应输出FINAL_RESULTS.md。不是闭环SR、官方baseline或结构最优性证明。
+
+
+### 20×30消融完成后的解读复核
+600唯一轨迹/20任务各30、19200唯一mode配对及results SHA重核通过。Full6.806693mm，浅/中/深Write-Off增加.949/.246/.881%，16/14/18个任务变差，配对未校正95%区间各>0；可支持训练观测平均位置拟合中的三处注入贡献，不是SR或全指标。Grounding reset+1.842%且20/20任务变差，Refine+1.852%、角色embedding+1.547%较明确；Relation reset−.019%、Plan reset−.063%、GuideOff+.043%区间跨0。Stage×Role Grounding在浅/深影响更大；Relation/Plan各格及层间差异不稳定，不支持预设浅Ground/中Relation/深Plan语义分工。浅Read-Off还略降误差，不能把Write结果当Read证据。详细解读保存在本实验RESULT_INTERPRETATION.md和ROBOTWIN20X30_ALL_MODULES_TRAIN_FIT_20261115.md，全部正负结果保留。
+
+
+### 2026-11-15：Piper全量/速测库存重新审计
+原state逐条件与已保存审计重核，统一33任务/双域100的5份结果：Pi0.5最终10973 5115/6600=77.50%(C79.7273/R75.2727)，旧Sidecar16000 5918/6600=89.6667%(91.4242/87.9091)，20000已补齐5921/6600=89.7121%(90.5455/88.8788)，21952共同33任务5760/6600=87.2727%(87.7576/86.7879)，Baseline10976 5820/6600=88.1818%(89.6364/86.7273)。20000旧盘点“尚未补100”已过期；两supp70必须用comparison合并100而非eval/summary的新70，原30不重复计数。仅速测Guide1ep10000 1729/1980=87.3232%、10976 1696/1980=85.6566%、Baseline10000 1774/1980=89.5960%；targeted8 10600取消0有效、21200无标准SR，Pi05旧5000未完整1533/1980不混入主表。本地当前9份Sidecar/Baseline权重（含新Guide10000），部署别名不重复。实际seed/语言非严格配对，33非完整35；训练初始化/增强/预算不同，不能把20000对Baseline+1.5303pp或对Pi05+12.2121pp纯归因结构。详细报告docs/PIPER_EVAL_INVENTORY_AUDITED_20261115.md及outputs/analysis/piper_eval_inventory_20261115/summary.csv，原结果保留，无新推理。
+
+
+### 2026-11-15：用户真机表格转Python论文柱状图
+仅复现用户提供的30项真机成功率，不是新增rollout：单臂5任务宏平均Pi0.5/OpenWAM-alpha/SuperWAM16/20/60%，双臂22/23/70%。参考real_robot_summary (1).pdf，用一致灰蓝绿/零起点/数值/Average背景，独立单/双臂及共享图例组合PDF/SVG/600dpiPNG、数据与绘图脚本保存outputs/analysis/real_world_bar_charts_20261115，Overleaf同名副本及ZIP/include.tex。无原始trial次数不加误差棒/显著性，不修改已有仿真结果。细节docs/REAL_WORLD_BAR_CHARTS_20261115.md。
+
+
+### 2026-11-18T11:37:09.090175+00:00：用户授权五Aloha10训练stage消融完整100自动接续
+源outputs/1118-ablation-for-part五组baseline/full/shallow/middle/deep已54文件SHA完整，config中10任务明确且相同：adjust_bottle,beat_block_hammer,handover_block,place_bread_skillet,place_burger_fries,put_bottles_dustbin,place_object_basket,place_cans_plasticbox,stack_blocks_three,open_microwave。5epoch2995updates，Guide全部关闭，单stage分别仅active[0]/[1]/[2]的完整ReadRefineWrite，非同名WriteOff；Full三层、Baseline无Sidecar。stage张量header Full117/三模块、单层39/一模块、Baseline0，源码现有active_stage_indices支持，无需改共享核心。
+队列764125等待当前三Piper各complete100审计通过后，在A100将5个已完成旧MS服务一对一逐个替换，模型新实例加载验收成功再换下一旧槽，不集中释放、不关闭用户保留Piper。十任务双域各100=2000/模型、共10000；原RT/seed专家/成功预算/32exec10denoise/Eagercache.99max3/no video保留，仿真4090优先/L20余量，A100只模型。模型服务两真实fixture重复和实际stage Read/Refine/Write调用hook/Guidefalse检查必须过才正式跑，不能误按Full三层。当前只排队，不新增GPU占用或停止当前任务。
+详细docs/ROBOTWIN_ALOHA10_FIVE_STAGE_ABLATIONS100_QUEUED_20261118.md，experiment/private脚本已编译，CPU现有stage测试复查中；原训练manifest绝对文件本L20未定位，仅推理解析env引用，无训练dataloader实例，不冒称训练数据已本地验收。模型GPU/仿真正确性待正式放行验证。官方native跨模型accepted seed非必一致，不能声称严格配对。
+
+
+## 2026-11-21 RoboTwin Aloha C2R：50 任务公开基线对照
+
+按任务 ID 对齐 SuperWAM Guide15000 完整 [comparison.json](../outputs/robotwin_eval/grounding_guided15000_supp70_after_baseline15000_20261108/comparison.json)、[OpenWAM-α issue 46 原始逐任务结果](https://github.com/OpenWAM-Official/OpenWAM/issues/46#issuecomment-6118279946) 和 [RoboTwin 公开榜单](https://robotwin-platform.github.io/leaderboard#ranking) 的 [cotrain:Pi_05 JSON 条目](https://robotwin-platform.github.io/data/robotwin_leaderboard.json)。榜单 JSON 标记更新至 2026-11-20，读取时 SHA256 为 7ceb9f52cf486adf0ce390e7a75d04900af312a8c3a796955f9b0b9b7473ad9c。三个来源的 50 个任务全部一对一对应，两域各 100 条/任务。shake_bottle 和 shake_bottle_horizontally 按 ID 连接。LaTeX 表保存在 [robotwin_aloha_c2r_50task_20261121.tex](tables/robotwin_aloha_c2r_50task_20261121.tex)。
+
+| Method | Clean | Randomized | Overall |
+|---|---:|---:|---:|
+| π₀.₅ (public Co-train) | 70.66 | 46.00 | 58.33 |
+| OpenWAM-α (public C2R) | 89.36 | 48.72 | 69.04 |
+| SuperWAM Guide15000 | 88.94 | 63.80 | 76.37 |
+
+| 参照 | Clean 胜/平/负 | Randomized 胜/平/负 | 两域均值胜/平/负 |
+|---|---|---|---|
+| pi05 | 44/2/4 | 42/0/8 | 44/0/6 |
+| OpenWAM-alpha | 19/10/21 | 44/0/6 | 45/0/5 |
+
+相对 OpenWAM-α，Clean 下降 0.42 pp、Randomized 提升 15.08 pp、综合提升 7.33 pp。相对 π₀.₅，分别提升 18.28、17.80、18.04 pp。公开数据精度下 π₀.₅ Clean 为 70.66，综合为 58.33。主文旧值 70.70/58.35 对应按 70.7 显示后取均值的口径。此为同任务/同域协议下的跨来源描述性对比。公开逐任务表未提供共同逐 episode 的 seed、语言和结果，无法复算逐条配对统计。SuperWAM 原记录包含 98 条件 30+70 续测，另两 Randomized 条件各独立重测 100 条。后续若需配对显著性，应在统一冻结场景上重跑各模型。未重跑模型或改变评测数据。
+
+
+## RoboTwin Piper C+R 逐任务论文表
+
+复算已有审计数据，π₀.₅ 10973、Baseline 10976、Sidecar 20000 各66条件、6600条。排除 stack_bowls_three 与 put_bottles_dustbin 后，三组成功数为5115、5820、5921，综合77.50%、88.18%、89.71%。逐任务表与分析见 [LaTeX](tables/robotwin_piper_cr_33task.tex)。
+
+## RoboTwin Piper C2R 逐任务 30 条论文表
+
+复算三个原始 complete30_results.json，π₀.₅ 5699、OpenWAM-α 5705、SuperWAM 5705 各 33 个任务双域各 30 条，成功总数为 1045、1359、1420，均值为 52.78%、68.64%、71.72%。逐任务按原成功数除以 30 显示为两位小数百分比，整体从原始计数汇总。三组任务和分母一致，未宣称 episode 严格配对。SuperWAM 在 Randomized 对 OpenWAM-α 的逐任务胜/平/负为 23/4/6。见 [逐任务 LaTeX 表](tables/robotwin_piper_c2r_33task_30trials.tex)。本次复用现有结果。
+
+表格显示更新：按用户要求将 Piper C2R 逐任务百分比四舍五入为整数，表尾仍按原始成功计数计算，表注说明舍入规则。复核全部 198 个单元格与三组原始记录一致。
+
+## Piper / ManiSkill / real-observation future RGB shortlist
+
+Executed the 15 cases in [case_list.csv](../outputs/analysis/future_rgb_case_shortlist/case_list.csv): four ManiSkill archive test windows, six Piper archive test windows, three FR3 requests, and two Piper real requests. Comparison pairs are ManiSkill Guide41744 vs locally fine-tuned OpenWAM 20872 and Piper Sidecar20000 vs locally fine-tuned OpenWAM 10976. Each pair shares its RGB input, raw proprioception, instruction, seed 42, BF16 on L20, 20 synchronous denoising steps, no velocity cache, no compilation, and nine decoded frames at offsets 0, 4, ..., 32. Expert labels and future images enter only offline scoring. ManiSkill initially hit a 10D versus 20D input mismatch before generation. The retry used the existing 10D deployment projections and verified both checkpoint inodes against the original weights. Five real snapshots have no time-aligned future response labels and are qualitative only.
+
+Audited 30 predictions, 15 panels, and all 30 simulation case/horizon rows at +4/+16/+32. Target-box SSIM aggregate (baseline/SuperWAM/copy): ManiSkill 0.8726/0.8593/0.6872 (4/12 SuperWAM wins), Piper 0.7561/0.7590/0.5836 (8/18 wins). Baseline/SuperWAM PSNR: ManiSkill 26.55/26.10 dB, Piper 22.35/21.97 dB. Largest per-horizon improvements include Piper Clean place_object_stand +4 (0.6203→0.7039), Piper Randomized place_phone_stand +16 (0.8007→0.8618), and ManiSkill Clean push_cube +16 (0.8164→0.8628). These are selected examples; the shortlist does not establish a consistent improvement. See [paired metrics](../outputs/analysis/future_rgb_case_shortlist/inference.DapFuT/paired_metrics.csv), [audit](../outputs/analysis/future_rgb_case_shortlist/inference.DapFuT/verified_summary.json), and [panels](../outputs/analysis/future_rgb_case_shortlist/inference.DapFuT/comparisons). A larger frozen test sample is needed for a benchmark claim.
+
+## 2026-11-22 UTC · 真机单臂与双臂未来 RGB 扩展
+
+从真实 deployment 请求记录中选取 17 个额外观测，均与上一批案例不重复。FR3 单臂 9 个（抓方块 2、放球 2、推方块 5），Piper 双臂 8 个（敲铃 4、把碗放入盘中 4）。选样包含起始状态、夹爪接近、夹持、偏位和物体相对目标位置不同的观测。案例编号、输入记录和指令见 [案例清单](../outputs/analysis/future_rgb_real_extension_20261122/cases.csv)。
+
+沿用上一批配对权重。FR3 使用本地微调的 OpenWAM-α 20872 和 SuperWAM Guide 41744，Piper 使用本地微调的 OpenWAM-α 10976 和 SuperWAM Sidecar 20000。每组共享原始多视角 RGB、本体状态和指令，使用 BF16、随机种子 42、20 步同步去噪、32 步动作和 9 帧实际 VAE 解码的 RGB。两种部署权重按各自归一化统计处理本体状态。共享 GPU 显存不足时重试了 CPU 分块卸载和阶段式放置，保留逐批运行日志。推理全部离线运行，预测动作未发往真机。
+
+已核验 34 个可解码 MP4、34 个原始预测数组、17 张主视角对照图和 ZIP 完整性。图集每组展示输入和两个模型在 +4、+16、+32 动作步的图像。R03 的后段夹爪外观与输入更一致，R13 和 R16 的 SuperWAM 预测对机械臂轮廓和颜色保留较明显。R05 的 SuperWAM 预测出现额外紫色色块，R15 的两个模型结果接近。所有案例均保留便于复核与选择。输入记录缺少配对未来 RGB，当前只能判断视觉连续性和任务物体可见性。后续如需评价准确率，应采集时间同步的真机未来帧并与对应预测对齐。见 [完整图集](../outputs/analysis/future_rgb_real_extension_20261122/real_rgb_gallery.html) 和 [核验记录](../outputs/analysis/future_rgb_real_extension_20261122/artifact_audit.json)。
+
+### 2026-11-23 · S01/S08 未来 RGB 指标复算
+
+复用已保存的 S01 ManiSkill Clean pick cube 和 S08 Piper Randomized block handover 的预测 RGB 与逐帧对齐的专家 RGB，在 +4/+16/+32 计算 SSIM 与 PSNR。沿用原始有效目标框和 8-bit RGB 指标实现。跨视角目标框复算结果与原 CSV 对应的全部指标在 \(10^{-9}\) 容差内一致。独立计算主视角整帧及主视角目标框供复核。S01 各时距的两项跨视角目标指标均为 baseline 较高。S08 +32 的 SuperWAM 目标区域 SSIM 更高（0.820 到 0.855），PSNR 较低（27.37 到 26.45 dB）。该 SSIM 增益对应跨视角目标框口径。真机放球示例可观察到球已在盒中时预测再次接近目标，也可观察到不在输入中的物体以及夹爪、臂形变。真机观测缺少配对未来帧。见 [复算明细](../outputs/analysis/future_rgb_case_shortlist/inference.DapFuT/s01_s08_rgb_recomputed.csv) 和 [LaTeX](../papers/relac_cvpr2027/future_rgb_selected_analysis_20261123.tex)。

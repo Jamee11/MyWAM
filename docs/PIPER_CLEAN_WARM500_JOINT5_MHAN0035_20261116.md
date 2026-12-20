@@ -1,0 +1,30 @@
+# Clean Piper：Foundation预热500＋重新加载后联合5epoch
+
+用户要求新建mhan0035固定时长四卡分配，默认预设训练，完成后仍可换程序，不使用训练生命周期作为allocation生命周期。新作业1341926，30h/4GPU/24CPU/240G、未固定节点、无前序dependency；原batch为debug_4a100_30h_mhan0035.sbatch，仅sleep infinity。现有任务/排队优先级不改。
+
+## 数据、起点与训练
+
+已扫描远端outputs/piper_sidecar、outputs/sidecar、checkpoints、transfers的500/1000/2000权重和本地Piper目录：未找到Clean Piper专用预热。仅有Aloha2K、ManiSkill1K，不跨数据集误用。新从官方Foundation154000初始化随机Sidecar。
+
+原9566 Piper train中选择group=robotwin_piper、domain=Clean、split=train、selected_for_midtrain=true，35任务/1988条/291884窗口，按256补齐292096。仅在远端父manifest增量写manifest.clean1988_train_20261116.json，保留原RGB/numeric及full-training norm/stat SHA，不复制大数据，不改原manifest。每epoch1141更新，5epoch5705更新；4×32acc2/global256。所有阶段Guide strength.5/mix.5/ramp1000、PatchWAM开启、ColorJitter独立关闭、GAS平均修复、无XA，沿用LR1e-4/sidecar5e-5/标准5% LRwarmup及cosine。
+
+1. warmup：joint完整前后向，但前500次更新仅Sidecar更新、WAM梯度参与而optimizer跳过；backbone_warmup_updates500。5epoch scheduler horizon但stop_after_optimizer_updates500，保存optimizer编号checkpoint_step_500.safetensors（1000micro）。Guide沿原1000更新ramp，因此warmup500时最大强度约.25；没有另改guide日程。
+2. 单独加载该500权重，fresh optimizer/scheduler/counters，backbone_warmup0，从0联合完整5epoch。5705updates/11410micro，权重使用optimizer编号：5000与最终5705；每5000次更新保存一次，keep2。保存weights/config/tokenizer/norm/contract/日志，不保存大型optimizer state。warmup目录独立保留，不能当作5epoch以内预热。
+
+与本地Piper Clean baseline5epoch的数据/norm起点一致，但多500预热预算且增强/结构不同，不宣称单模块因果消融或无偏闭环性能。现有PatchWAM颜色语义、历史GAS和评估选择偏差边界保留。
+
+估算按已有A100 Sidecar约14–14.5s/update：5epoch22–23h，warmup约2h，两次加载/保存后约25–27h，固定30h留余量；不是本轮GPU实测速率。输出outputs/piper_sidecar/clean_warm500_joint5_job1341926/{warmup,joint}/runs/<timestamp>及各阶段log。
+
+默认可编辑入口scripts/cluster/piper_clean_warm500_joint5_command.sh，训练顺序launch_piper_clean_warm500_joint5.sh，源代码独立冻结.experiments/piper_clean_warm500_joint5_20261116。复用既有默认watcher，新增可选环境覆盖job/report/command，原1336778默认不变；新任务watcher使用OPENWAM_DEFAULT_JOB_ID=1341926以及专用command/report。程序成功/失败结束均保留原30h分配；换程序只需更换训练step和命令，不取消整作业。
+
+## 旧作业接续调整
+
+用户最新要求1334951当前三任务最终14272保存完整后直接释放，不再等待12:49，也不在它上测速。仅停止其旧测速等待watcher1201303，原训练与原三任务监督3574766保持。新释放监督等待原status.complete（srun已结束），再核对完整header长度、文件24862363126bytes和四rank14272micro/7136updates，把证明落盘才scancel1334951；不删权重或共享文件。
+
+测速迁到1331386在Pi05＋pull/push两实验之后，使用新完成的pull/push5168权重（同Guide Sidecar结构），不等待1334951来源。原1331386恢复训练watcher1201296及其srun不停止/重启；新测速监督只等待它complete/exit0及5168/2584四rank证明。四卡13组合/标准无cache10步、cache与少步分开/80min实际剩余时间预算/原始JSON-CSV日志保持。新远端及本地结果目录outputs/a100_wam_speed_job1331386，旧目录只作历史并写MOVED_TO指针；本地旧回传监督3286447仅在等待状态停止，新回传3367604已启用。
+
+3项重定向CPU测试覆盖训练未完成不释放、证明先于scancel、必须等pull/push最终；原跟进5测试保留。新Piper3项CPU测试覆盖Clean-only筛选、500预热与fresh5epoch不串、可编辑默认watcher换job。真实数据/配置/首次GPU另行验证，不以已提交/CPU测试宣称新训练已更新。
+
+
+## 2026-11-16T00:26:26.425265+00:00：部署完成与实时核对
+远端确认1341926为PENDING/Resources、固定30h；默认入口监督PID346530活跃，CPU预检完成、未宣称GPU开训。1334951仍RUNNING，释放监督PID274751每10秒等待训练完成和最终14272文件结构/大小及四rank7136更新，尚未取消训练；1331386仍RUNNING，测速监督PID274753等待其原两项训练结束，之后使用pull/push最终5168权重执行测速。本地回传监督3367604等待outputs/a100_wam_speed_job1331386/export_inventory.json，该文件测速结束前不存在属于预期。原1334951测速等待进程已停止。释放旧资源后，新1341926仍服从Slurm调度，不能保证立即分卡。

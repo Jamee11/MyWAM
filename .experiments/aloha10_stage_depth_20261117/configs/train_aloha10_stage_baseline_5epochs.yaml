@@ -1,0 +1,12 @@
+defaults:
+  - train_aloha10_stage_full_5epochs
+  - override model: dual_system
+  - _self_
+model:
+  architecture:
+    variant: joint_self_attn
+    relational_sidecar: null
+dataloader:
+  auxiliary: false
+training:
+  sidecar_lr: null

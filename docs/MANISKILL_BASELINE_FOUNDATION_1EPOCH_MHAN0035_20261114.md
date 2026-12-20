@@ -1,0 +1,20 @@
+> 2026-11-14更新：用户已将原job1339462改为Clean Sidecar Guide/PatchWAM2epoch＋Foundation ColorJitter baseline2epoch串行，原完整16K baseline1epoch不再是该job内容。详见MANISKILL_CLEAN_GUIDE_AND_BASELINE_PAIR_JOB1339462_20261114.md；原文作为准备历史保留。
+
+# Foundation→ManiSkill baseline1epoch
+
+## 2026-11-14：Foundation→完整ManiSkill baseline1epoch，mhan0035新作业（部署中）
+用户明确要求新增baseline1epoch训练与耗时估算。复用已有archive_cj_bs64_2epochs配方，仅num_epochs2→1，直接Foundation154000，无Sidecar/EA/Guide、auxiliary=False，完整8任务16000train/2671589窗口补齐2671616、4×bs64×acc1/global256、10436次更新，LR1e-4/5%warmup/cosine到.01ratio、BF16/ZeRO2/checkpointing/fusedAdamW、seed42，普通ColorJitter .2/.2/.2/hue0，PatchWAM关闭。此处是已有baseline的1epoch版本，不擅自改成PatchWAM；与Sidecar版本存在初始化/增强等差异，不能把结果单独归因结构。
+
+按用户此前限制存储，本run不保存训练optimizer/fullstate，5000/10000及最终10436三份评估权重最多约69.3GiB；keep3，不删除用户其他文件。若需中断恢复只能重新建立optimizer/scheduler或另加完整state，当前不承诺精确resume。原baseline2epoch配置与源文件保持不改，新配置train_maniskill_archive_baseline_1epoch继承旧配方；新增Slurm专用薄入口注册原ManiSkillArchiveDataset后复用train_maniskill_baseline的有限值/各rank日志与原trainer，免去本机CPU/GPU handover等待，不改模型/训练核心。新独立.experiments/maniskill_baseline_foundation_1epoch_20261114与独立输出。
+
+新增scripts/cluster/maniskill_baseline_foundation_1epoch_mhan0035.sbatch，4A100/24CPU/240G/48h，不指定节点/依赖，不取消或修改其他作业。代码/配置先本地，再SFTP到目标，目标CPU真实模型配置merge/Foundation无Sidecar tensorheader、完整16K/train-only数据读取16 task×collection窗口、无EA字段、norm/action80/单臂mask与实际launch解析均通过才sbatch。
+
+耗时来自已有同配方ManiSkill baseline2epoch20872完整metrics：最后100步均值12.754743s/update，中位12.70454s；1epoch10436×12.754743≈36.975h，加载/保存后估计37–39h，48h请求预留约9h以上，不含排队。旧完整2epoch累计计时74.55h，硬件/并发/实现差异会改变速度，新实际GPU启动后才确认。远端Foundation源ckpts/OpenWAM-Alpha-Pretrain-Foundation-Model/checkpoint_step_154000.safetensors已存在24,813,767,464bytes，无需上传大权重；数据复用现有约30G精简RGB16K，不额外复制。见docs/MANISKILL_BASELINE_FOUNDATION_1EPOCH_MHAN0035_20261114.md。
+
+## 提交完成：2026-11-14T06:19:21UTC
+
+新job1339462 / mhan0035 / ms-base-fnd-1ep，4GPU24CPU240G48h，无节点绑定/依赖，PENDING(Priority)。Foundation154000 header2089张量无Sidecar，实际config source merge架构joint_self_attn且无EA；16000train/8任务/2671616补齐/10436更新、16真实task×collection窗口action80/单臂mask/finite/noEA、ColorJitter开/PatchWAM关/bs64acc1/1epoch/LR1e-4/无optimizer保存及keep3等均通过；实际Slurm脚本CHECK_ONLY真实入口解析通过，bash与Python语法通过。没有进行本新run GPU启动/显存验收，不能以CPU通过称已开训。
+
+本地代码configs/train_maniskill_archive_baseline_1epoch.yaml、scripts/train_maniskill_archive_baseline_slurm.py、scripts/cluster/maniskill_baseline_foundation_1epoch_mhan0035.sbatch已部署；远端隔离代码同名.experiments目录保留基线依赖快照，原共享baseline2epoch/10epoch配置未覆盖（只在新隔离目录固定旧父配置）。目标transfers/maniskill_baseline_foundation_1epoch_20261114/READY.json/resolved.yaml/actual_entry.yaml/submission.json为证据，本地remote_submission.json保存job来源。包SHA4040e81bc3420de9c58aad460510b964747e605d3714ba27a36650606f899aea一致。
+
+远端输出：/home/mingfeihangroup/xiaoming/projects/OpenWAM/outputs/maniskill_baseline/foundation_colorjitter_1epoch_job1339462/runs/<timestamp>；日志项目根slurm-ms-base-fnd-1ep-1339462.out/.err，最终checkpoint_step_10436.safetensors（acc1微步=更新），保存5000/10000/10436三权重及tokenizer/normalization/config，不保存大state。运行正常结束即释放本job分配，本新job不是此前sleep调试slot。预计37–39h仅训练，不含排队，48h足够与否仍待实际启动速度确认；quota808/1024GB时提交，新增权重上限约69.3GiB，其他并行run state轮换峰值需继续观察，不擅自删除用户文件。
